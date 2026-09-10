@@ -32,9 +32,9 @@ sap.ui.define([
             // Sütun konfigürasyonlarını getir
             const aColumns = this._getTemplateColumns();
             
-            // Kullanıcıya rehberlik etmesi için şablonun ilk satırını boş bırakıyoruz
-            // Spreadsheet kütüphanesi yapılandırdığımız bu başlıkları kullanarak Excel'i çizecektir.
-            const aData = []; 
+            // Şablonda başlıkların altında kullanıcının veri girebilmesi için 1 boş satır bırakıyoruz.
+            // Bu sayede satır sayısı (count: 1) belirlenir ve UI5'in "Bilinmeyen satır sayısı" uyarısı engellenir.
+            const aData = [{}]; 
 
             const oSettings = {
                 workbook: {
@@ -44,7 +44,9 @@ sap.ui.define([
                     }
                 },
                 dataSource: aData,
+                count: aData.length,
                 fileName: "BIK_Excel_Sablon.xlsx",
+                showProgress: false, // İlerleme popup'ını engeller
                 worker: false // Local (client-side) indirme işlemi
             };
 

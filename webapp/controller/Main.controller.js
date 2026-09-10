@@ -16,15 +16,15 @@ sap.ui.define([
             // Value Help (F4) verileri
             const oValueHelpData = {
                 Bukrs: [
-                    { ID: "1800", Name: "DEMİRÖREN YAYINCILIK VE GAZETECİLİK" },
                     { ID: "2000", Name: "HÜRRİYET GAZETECİLİK VE MATBAACILIK" },
-                    { ID: "2300", Name: "MİLLİYET GAZETECİLİK VE YAYINCILIK" },
+                    { ID: "1800", Name: "DEMİRÖREN YAYINCILIK VE GAZETECİLİK ANONİM ŞİRKETİ" },
+                    { ID: "2300", Name: "MİLLİYET GAZETECİLİK VE YAYINCILIK ANONİM ŞİRKETİ" },
                     { ID: "2600", Name: "VATAN GAZETECİLİK ANONİM ŞİRKETİ" }
                 ],
                 Vkorg: [
-                    { ID: "1800", Name: "DEMİRÖREN YAYINCILIK VE GAZETECİLİK" },
                     { ID: "2000", Name: "HÜRRİYET GAZETECİLİK VE MATBAACILIK" },
-                    { ID: "2300", Name: "MİLLİYET GAZETECİLİK VE YAYINCILIK" },
+                    { ID: "1800", Name: "DEMİRÖREN YAYINCILIK VE GAZETECİLİK ANONİM ŞİRKETİ" },
+                    { ID: "2300", Name: "MİLLİYET GAZETECİLİK VE YAYINCILIK ANONİM ŞİRKETİ" },
                     { ID: "2600", Name: "VATAN GAZETECİLİK ANONİM ŞİRKETİ" }
                 ],
                 Vtweg: [

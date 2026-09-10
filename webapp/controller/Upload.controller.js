@@ -51,12 +51,77 @@ sap.ui.define([
         onFileChange: function (oEvent) {
             const aFiles = oEvent.getParameter("files");
             if (aFiles && aFiles.length > 0) {
-                this._oSelectedFile = aFiles[0];
+                const oFile = aFiles[0];
+
+                // Şirket Kodu ile Dosya Adı uyumluluk kontrolü
+                if (!this._validateFileNameForCompany(oFile.name)) {
+                    this.onClearPreview();
+                    MessageBox.error("Bu şirkette yanlış dosyayı seçtiniz");
+                    return;
+                }
+
+                this._oSelectedFile = oFile;
                 this._parseAndPreviewExcel(this._oSelectedFile);
             } else {
                 this._oSelectedFile = null;
                 this.onClearPreview();
             }
+        },
+
+        // Dosya adı ile seçilen şirket kodunu küçük harf ve Türkçe karakter normalizasyonu ile kontrol etme
+        _validateFileNameForCompany: function (sFileName) {
+            if (!sFileName) {
+                return false;
+            }
+
+            const oAppModel = this.getOwnerComponent().getModel("appModel");
+            const oSelectedOrg = (oAppModel && oAppModel.getProperty("/selectedOrg")) || {};
+            const sBukrs = (oSelectedOrg.bukrs || "").trim();
+
+            // Eğer şirket seçilmemişse doğrulamayı geç
+            if (!sBukrs) {
+                return true;
+            }
+
+            // Türkçe karakterleri ve büyük-küçük harfleri normalize eden fonksiyon
+            const normalize = function (text) {
+                if (!text) {
+                    return "";
+                }
+                return text
+                    .toString()
+                    .replace(/İ/g, "i")
+                    .replace(/I/g, "ı")
+                    .toLowerCase()
+                    .replace(/ı/g, "i")
+                    .replace(/ç/g, "c")
+                    .replace(/ğ/g, "g")
+                    .replace(/ö/g, "o")
+                    .replace(/ş/g, "s")
+                    .replace(/ü/g, "u");
+            };
+
+            const sNormalizedFileName = normalize(sFileName);
+
+            // Şirket kodlarına karşılık gelen anahtar kelimeler
+            const mCompanyKeywords = {
+                "2000": ["hurriyet"],
+                "1800": ["demiroren"],
+                "2300": ["milliyet"],
+                "2600": ["vatan"]
+            };
+
+            const aExpectedKeywords = mCompanyKeywords[sBukrs];
+            if (!aExpectedKeywords) {
+                return true;
+            }
+
+            // Seçilen şirketin anahtar kelimesi dosya adında geçiyor mu?
+            const bMatchesSelectedCompany = aExpectedKeywords.some(function (keyword) {
+                return sNormalizedFileName.indexOf(normalize(keyword)) !== -1;
+            });
+
+            return bMatchesSelectedCompany;
         },
 
         // Excel dosyasını oku ve canlı önizleme modeline yükle

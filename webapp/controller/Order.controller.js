@@ -212,9 +212,10 @@ _executeOrderCreation: async function (aItems) {
                             MaterialByCustomer: oItem.KDMAT, 
                             PurchaseOrderByShipToParty: oItem.IHREZ, 
                             RequestedQuantity: oItem.KWMENG ? String(parseFloat(oItem.KWMENG)) : "0", 
-                            RequestedQuantityUnit: "PC",
-                            ProductionPlant: sPlant,             
-                            ProfitCenter: "TEST",
+                            RequestedQuantityUnit: "ADT",
+                            ProductionPlant: sPlant,
+                            //düzeltilecek             
+                            // ProfitCenter: "TEST",
                             ProductTaxClassification1: "3",
                             to_PricingElement: { results: [] }
                         };
@@ -223,7 +224,8 @@ _executeOrderCreation: async function (aItems) {
                             if (sVal && parseFloat(sVal) > 0) {
                                 oItemPayload.to_PricingElement.results.push({
                                     SalesOrderItem: sItemPos,
-                                    ConditionType: sType,
+                                    //düzeltilecek
+                                    ConditionType: "ZFYT",
                                     ConditionRateValue: String(parseFloat(sVal))
                                 });
                             }

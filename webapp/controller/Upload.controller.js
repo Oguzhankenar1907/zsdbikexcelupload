@@ -1,17 +1,18 @@
-
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/core/routing/History",
     "sap/ui/export/Spreadsheet",
     "sap/m/MessageToast",
-    "sap/m/MessageBox"
-], function (Controller, History, Spreadsheet, MessageToast, MessageBox) {
+    "sap/m/MessageBox",
+    "sap/ui/core/BusyIndicator",
+    "com/demiroren/golive/zsdbikexcelupload/libs/xlsx.full.min"
+], function (Controller, History, Spreadsheet, MessageToast, MessageBox, BusyIndicator) {
     "use strict";
 
     return Controller.extend("com.demiroren.golive.zsdbikexcelupload.controller.Upload", {
         
         onInit: function () {
-            // View başlatıldığında gerekli olabilecek model bağlamaları buraya gelecektir.
+            this._oSelectedFile = null;
         },
 
         onNavBack: function () {
@@ -19,21 +20,28 @@ sap.ui.define([
             const sPreviousHash = oHistory.getPreviousHash();
 
             if (sPreviousHash !== undefined) {
-                // Tarayıcı geçmişinde bir sayfa varsa standart geri git
                 window.history.go(-1);
             } else {
-                // Yoksa doğrudan Main rotasına (Seçim ekranına) zorla yönlendir
                 const oRouter = this.getOwnerComponent().getRouter();
                 oRouter.navTo("RouteMain", {}, true);
             }
         },
 
+        onFileChange: function (oEvent) {
+            const aFiles = oEvent.getParameter("files");
+            if (aFiles && aFiles.length > 0) {
+                this._oSelectedFile = aFiles[0];
+            } else {
+                this._oSelectedFile = null;
+            }
+        },
+
+        /**
+         * Standart Excel şablonunu oluşturur ve indirir.
+         */
         onDownloadTemplatePress: function () {
-            // Sütun konfigürasyonlarını getir
             const aColumns = this._getTemplateColumns();
-            
-            // Şablonda başlıkların altında kullanıcının veri girebilmesi için 1 boş satır bırakıyoruz.
-            // Bu sayede satır sayısı (count: 1) belirlenir ve UI5'in "Bilinmeyen satır sayısı" uyarısı engellenir.
+            // Şablonda başlıkların altına örnek/boş satır eklenerek uyarısız indirilmesi sağlanır
             const aData = [{}]; 
 
             const oSettings = {
@@ -46,14 +54,13 @@ sap.ui.define([
                 dataSource: aData,
                 count: aData.length,
                 fileName: "BIK_Excel_Sablon.xlsx",
-                showProgress: false, // İlerleme popup'ını engeller
-                worker: false // Local (client-side) indirme işlemi
+                showProgress: false,
+                worker: false
             };
 
             try {
                 const oSpreadsheet = new Spreadsheet(oSettings);
                 
-                // Excel'i oluştur ve indir
                 oSpreadsheet.build()
                     .then(function () {
                         MessageToast.show("Şablon başarıyla indirildi.");
@@ -62,14 +69,16 @@ sap.ui.define([
                         MessageBox.error("Şablon oluşturulurken bir hata meydana geldi: " + oError.message);
                     })
                     .finally(function () {
-                        // Bellek sızıntılarını önlemek için spreadsheet nesnesini yok et
                         oSpreadsheet.destroy();
                     });
             } catch (oException) {
-                MessageBox.error("Excel kütüphanesi başlatılamadı. Sistemsel bir hata oluştu.");
+                MessageBox.error("Excel şablonu oluşturulamadı.");
             }
         },
 
+        /**
+         * Excel şablonu sütun başlıkları ve tipleri
+         */
         _getTemplateColumns: function () {
             // Kolon yapılandırmaları; Excel hücresi tiplerine göre veri formatlanması için
             // type property'leri (string, number, date) SAP standartlarına uygun belirlenmiştir.
@@ -95,34 +104,127 @@ sap.ui.define([
             ];
         },
 
-        onUploadPress: function () {
+        /**
+         * Seçilen Excel dosyasını okur, CDS alanlarına eşler ve tek bir OData V4 Batch içinde kaydeder.
+         */
+        onUploadPress: async function () {
             const oFileUploader = this.byId("fileUploader");
-            const aFiles = oFileUploader.getFocusDomRef().files;
+            let oFile = this._oSelectedFile;
 
-            // Boş dosya kontrolü (Validasyon)
-            if (!aFiles || aFiles.length === 0) {
-                MessageBox.warning("Lütfen yüklemek için bir dosya seçiniz.");
+            if (!oFile) {
+                const oDomRef = oFileUploader.getFocusDomRef();
+                if (oDomRef && oDomRef.files && oDomRef.files.length > 0) {
+                    oFile = oDomRef.files[0];
+                }
+            }
+
+            if (!oFile) {
+                MessageBox.warning("Lütfen yüklemek için bir Excel dosyası (.xlsx, .xls) seçiniz.");
                 return;
             }
 
-            const oFile = aFiles[0];
+            const oXLSX = window.XLSX;
+            if (!oXLSX) {
+                MessageBox.error("Excel okuma kütüphanesi yüklenemedi. Lütfen sayfayı yenileyip tekrar deneyiniz.");
+                return;
+            }
+
             const oReader = new FileReader();
 
-            // Dosya başarıyla okunduğunda tetiklenecek event
-            oReader.onload = function (e) {
-                const sData = e.target.result;
-                
-                // TODO: OData V2/V4 veya XHR API Call entegrasyonu bu satırda yapılacaktır.
-                // Binary veri (sData) hazır durumdadır.
-                MessageToast.show(oFile.name + " dosyası başarıyla okundu. Yükleme işlemi başlıyor.");
+            oReader.onload = async (e) => {
+                try {
+                    BusyIndicator.show(0);
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = oXLSX.read(data, { type: "array" });
+
+                    if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                        BusyIndicator.hide();
+                        MessageBox.error("Excel dosyası içinde okunabilir sayfa bulunamadı.");
+                        return;
+                    }
+
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const aRawData = oXLSX.utils.sheet_to_json(worksheet, { defval: "", raw: false });
+
+                    if (!aRawData || aRawData.length === 0) {
+                        BusyIndicator.hide();
+                        MessageBox.warning("Seçilen Excel dosyasında veri satırı bulunamadı.");
+                        return;
+                    }
+
+                    // Excel Sütunlarını CDS / OData alanlarına eşleme (Mapping)
+                    // Hem şablon etiketlerini ("İlan No", "İlan Veren Müşteri" vb.) hem de teknik adları destekler
+                    const aPayload = aRawData.map((row) => {
+                        return {
+                            MATLUP_TIPI:        String(row["Matlup Tipi"] ?? row["MATLUP_TIPI"] ?? row["MatlupTipi"] ?? "").trim(),
+                            MATLUP_NO:          String(row["Matlup No"] ?? row["MATLUP_NO"] ?? row["MatlupNo"] ?? "").trim(),
+                            MATLUP_TARIHI:      String(row["Matlup Tarihi"] ?? row["MATLUP_TARIHI"] ?? row["MatlupTarihi"] ?? "").trim(),
+                            IHREZ:              String(row["İlan No"] ?? row["Ilan No"] ?? row["ILAN_NO"] ?? row["IlanNo"] ?? row["IHREZ"] ?? "").trim(),
+                            KDMAT:              String(row["İlan Veren Müşteri"] ?? row["Ilan Veren Musteri"] ?? row["MUSTERI_NO"] ?? row["IlanVerenMusteri"] ?? row["KDMAT"] ?? "").trim(),
+                            IPTAL:              String(row["İptal?"] ?? row["Iptal?"] ?? row["İptal"] ?? row["Iptal"] ?? row["IPTAL"] ?? "").trim(),
+                            KWMENG:             String(row["Ebat"] ?? row["EBAT"] ?? row["KWMENG"] ?? "").trim(),
+                            ZB00:               String(row["Birim Fiyat"] ?? row["BIRIM_FIYAT"] ?? row["BirimFiyat"] ?? row["ZB00"] ?? "").trim(),
+                            WAERK:              String(row["Pb."] ?? row["Pb"] ?? row["PARA_BIRIMI"] ?? row["Para Birimi"] ?? row["WAERK"] ?? "").trim(),
+                            YAYINTARIHI:        String(row["Yayın Tarihi"] ?? row["Yayin Tarihi"] ?? row["YAYINTARIHI"] ?? row["YayinTarihi"] ?? "").trim(),
+                            ZBIL:               String(row["İlan Bedeli"] ?? row["Ilan Bedeli"] ?? row["ILAN_BEDELI"] ?? row["IlanBedeli"] ?? row["ZBIL"] ?? "").trim(),
+                            ZBKO:               String(row["Komisyon Oranı"] ?? row["Komisyon Orani"] ?? row["KOMISYON_ORANI"] ?? row["KomisyonOrani"] ?? row["ZBKO"] ?? "").trim(),
+                            ZBKT:               String(row["Komisyon Bedeli"] ?? row["KOMISYON_BEDELI"] ?? row["KomisyonBedeli"] ?? row["ZBKT"] ?? "").trim(),
+                            ZBFM:               String(row["Satıcı Fatura Matrah"] ?? row["Satici Fatura Matrah"] ?? row["SATICIFATURAMATRAH"] ?? row["SaticiFaturaMatrah"] ?? row["ZBFM"] ?? "").trim(),
+                            KDV:                String(row["KDV"] ?? row["Kdv"] ?? "").trim(),
+                            TEVKIFAT:           String(row["Tevkifat"] ?? row["TEVKIFAT"] ?? "").trim(),
+                            TUTAR:              String(row["Tutar"] ?? row["TUTAR"] ?? "").trim(),
+                            SATICIFATURATUTARI: String(row["Satıcı Fatura Tutarı"] ?? row["Satici Fatura Tutari"] ?? row["SATICIFATURATUTARI"] ?? row["SaticiFaturaTutari"] ?? "").trim()
+                        };
+                    }).filter((item) => {
+                        // Tamamen boş satırları filtrele
+                        return Object.values(item).some((val) => val !== "");
+                    });
+
+                    if (aPayload.length === 0) {
+                        BusyIndicator.hide();
+                        MessageBox.warning("Excel dosyasında geçerli veri satırı bulunamadı.");
+                        return;
+                    }
+
+                    // OData V4 Model üzerinden Tekil Batch Grubu ile Backend'e gönderim
+                    const oModel = this.getView().getModel();
+                    const sGroupId = "excelUploadGroup_" + Date.now();
+
+                    const oListBinding = oModel.bindList("/ZSD_BIK_EXCEL_UP_DD", null, null, null, {
+                        $$updateGroupId: sGroupId
+                    });
+
+                    aPayload.forEach((oRowData) => {
+                        oListBinding.create(oRowData, true);
+                    });
+
+                    // Batch isteğini gönder
+                    await oModel.submitBatch(sGroupId);
+                    BusyIndicator.hide();
+
+                    if (oModel.hasPendingChanges(sGroupId)) {
+                        oListBinding.resetChanges();
+                        MessageBox.error("Veriler kaydedilirken bir hata oluştu. Lütfen verilerinizi ve yetkilerinizi kontrol ediniz.");
+                    } else {
+                        MessageBox.success(`${aPayload.length} adet kayıt başarıyla sisteme aktarıldı.`, {
+                            onClose: () => {
+                                oFileUploader.clear();
+                                this._oSelectedFile = null;
+                            }
+                        });
+                    }
+                } catch (err) {
+                    BusyIndicator.hide();
+                    MessageBox.error("Excel işlenirken beklenmeyen bir hata oluştu: " + (err.message || err));
+                }
             };
 
-            // Dosya okunurken hata oluşursa
             oReader.onerror = function () {
-                MessageBox.error("Dosya okunurken sistemsel bir hata oluştu. Lütfen tekrar deneyiniz.");
+                BusyIndicator.hide();
+                MessageBox.error("Dosya okunurken sistemsel bir hata oluştu.");
             };
 
-            // Dosyayı ABAP backend'in işleyebileceği formata getirmek için oku
             oReader.readAsArrayBuffer(oFile);
         }
     });

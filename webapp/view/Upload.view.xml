@@ -18,6 +18,7 @@
                                         buttonText="" 
                                         icon="sap-icon://attachment"
                                         fileType="xlsx,xls"
+                                        change=".onFileChange"
                                         placeholder="Lütfen dosya seçiniz..." />
                     </f:content>
                 </f:SimpleForm>

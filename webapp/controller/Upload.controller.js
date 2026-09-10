@@ -2,17 +2,31 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/core/routing/History",
     "sap/ui/export/Spreadsheet",
+    "sap/ui/model/json/JSONModel",
     "sap/m/MessageToast",
     "sap/m/MessageBox",
     "sap/ui/core/BusyIndicator",
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator",
     "com/demiroren/golive/zsdbikexcelupload/libs/xlsx.full.min"
-], function (Controller, History, Spreadsheet, MessageToast, MessageBox, BusyIndicator) {
+], function (Controller, History, Spreadsheet, JSONModel, MessageToast, MessageBox, BusyIndicator, Filter, FilterOperator) {
     "use strict";
 
     return Controller.extend("com.demiroren.golive.zsdbikexcelupload.controller.Upload", {
         
         onInit: function () {
             this._oSelectedFile = null;
+            this._aParsedPayload = [];
+
+            // Canlı önizleme modeli
+            const oPreviewModel = new JSONModel({
+                items: [],
+                count: 0,
+                totalMatrah: "0,00",
+                totalTutar: "0,00",
+                fileName: ""
+            });
+            this.getView().setModel(oPreviewModel, "previewModel");
         },
 
         onNavBack: function () {
@@ -27,12 +41,185 @@ sap.ui.define([
             }
         },
 
+        // Dosya türü uyuşmazlığı kontrolü
+        onFileTypeMismatch: function (oEvent) {
+            const sSupportedTypes = oEvent.getParameter("fileType") || "xlsx, xls";
+            MessageBox.error("Desteklenmeyen dosya türü seçildi. Lütfen sadece (" + sSupportedTypes + ") uzantılı Excel dosyalarını seçiniz.");
+        },
+
+        // Dosya seçildiğinde anında önizleme tablosuna aktar
         onFileChange: function (oEvent) {
             const aFiles = oEvent.getParameter("files");
             if (aFiles && aFiles.length > 0) {
                 this._oSelectedFile = aFiles[0];
+                this._parseAndPreviewExcel(this._oSelectedFile);
             } else {
                 this._oSelectedFile = null;
+                this.onClearPreview();
+            }
+        },
+
+        // Excel dosyasını oku ve canlı önizleme modeline yükle
+        _parseAndPreviewExcel: function (oFile) {
+            const oXLSX = window.XLSX;
+            if (!oXLSX) {
+                MessageBox.error("Excel okuma kütüphanesi yüklenemedi. Sayfayı yenileyip tekrar deneyiniz.");
+                return;
+            }
+
+            BusyIndicator.show(0);
+            const oReader = new FileReader();
+
+            oReader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = oXLSX.read(data, { type: "array" });
+
+                    if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                        BusyIndicator.hide();
+                        MessageBox.error("Excel dosyası içinde okunabilir sayfa bulunamadı.");
+                        return;
+                    }
+
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const aRawData = oXLSX.utils.sheet_to_json(worksheet, { defval: "", raw: false });
+
+                    if (!aRawData || aRawData.length === 0) {
+                        BusyIndicator.hide();
+                        MessageBox.warning("Seçilen Excel dosyasında veri satırı bulunamadı.");
+                        return;
+                    }
+
+                    let fTotalMatrah = 0;
+                    let fTotalTutar = 0;
+
+                    // Excel sütunlarını eşle
+                    const aPayload = aRawData.map((row, index) => {
+                        const sMatrah = String(row["Satıcı Fatura Matrah"] || row.SaticiFaturaMatrah || row.SATICIFATURAMATRAH || row.ZBFM || "").trim();
+                        const sTutar = String(row.Tutar || row.TUTAR || "").trim();
+
+                        const fMatrah = parseFloat(sMatrah.replace(/\./g, "").replace(",", ".")) || 0;
+                        const fTutar = parseFloat(sTutar.replace(/\./g, "").replace(",", ".")) || 0;
+
+                        fTotalMatrah += fMatrah;
+                        fTotalTutar += fTutar;
+
+                        return {
+                            Index:              index + 1,
+                            MATLUP_TIPI:        String(row["Matlup Tipi"] || row.MatlupTipi || row.MATLUP_TIPI || "").trim(),
+                            MATLUP_NO:          String(row["Matlup No"] || row.MatlupNo || row.MATLUP_NO || "").trim(),
+                            MATLUP_TARIHI:      String(row["Matlup Tarihi"] || row.MatlupTarihi || row.MATLUP_TARIHI || "").trim(),
+                            IHREZ:              String(row["İlan No"] || row["Ilan No"] || row.IlanNo || row.ILAN_NO || row.IHREZ || "").trim(),
+                            KDMAT:              String(row["İlan Veren Müşteri"] || row["Ilan Veren Musteri"] || row.IlanVerenMusteri || row.MUSTERI_NO || row.KDMAT || "").trim(),
+                            IPTAL:              String(row["İptal?"] || row["Iptal?"] || row["İptal"] || row.Iptal || row.IPTAL || "").trim(),
+                            KWMENG:             String(row.Ebat || row.EBAT || row.KWMENG || "").trim(),
+                            ZB00:               String(row["Birim Fiyat"] || row.BirimFiyat || row.BIRIM_FIYAT || row.ZB00 || "").trim(),
+                            WAERK:              String(row["Pb."] || row.Pb || row["Para Birimi"] || row.PARA_BIRIMI || row.WAERK || "TRY").trim(),
+                            YAYINTARIHI:        String(row["Yayın Tarihi"] || row["Yayin Tarihi"] || row.YayinTarihi || row.YAYINTARIHI || "").trim(),
+                            ZBIL:               String(row["İlan Bedeli"] || row["Ilan Bedeli"] || row.IlanBedeli || row.ILAN_BEDELI || row.ZBIL || "").trim(),
+                            ZBKO:               String(row["Komisyon Oranı"] || row["Komisyon Orani"] || row.KomisyonOrani || row.KOMISYON_ORANI || row.ZBKO || "").trim(),
+                            ZBKT:               String(row["Komisyon Bedeli"] || row.KomisyonBedeli || row.KOMISYON_BEDELI || row.ZBKT || "").trim(),
+                            ZBFM:               sMatrah,
+                            KDV:                String(row.KDV || row.Kdv || "").trim(),
+                            TEVKIFAT:           String(row.Tevkifat || row.TEVKIFAT || "").trim(),
+                            TUTAR:              sTutar,
+                            SATICIFATURATUTARI: String(row["Satıcı Fatura Tutarı"] || row["Satici Fatura Tutari"] || row.SaticiFaturaTutari || row.SATICIFATURATUTARI || "").trim()
+                        };
+                    }).filter((item) => {
+                        return Object.entries(item).some(([k, v]) => k !== "Index" && v !== "" && v !== "TRY");
+                    });
+
+                    if (aPayload.length === 0) {
+                        BusyIndicator.hide();
+                        MessageBox.warning("Excel dosyasında geçerli veri satırı bulunamadı.");
+                        return;
+                    }
+
+                    this._aParsedPayload = aPayload;
+
+                    // Sayı formatlayıcı
+                    const formatCur = (num) => {
+                        return num.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    };
+
+                    const oPreviewModel = this.getView().getModel("previewModel");
+                    oPreviewModel.setProperty("/items", aPayload);
+                    oPreviewModel.setProperty("/count", aPayload.length);
+                    oPreviewModel.setProperty("/totalMatrah", formatCur(fTotalMatrah));
+                    oPreviewModel.setProperty("/totalTutar", formatCur(fTotalTutar));
+                    oPreviewModel.setProperty("/fileName", oFile.name);
+
+                    BusyIndicator.hide();
+                    MessageToast.show(aPayload.length + " adet satır başarıyla okundu ve listelendi.");
+
+                } catch (err) {
+                    BusyIndicator.hide();
+                    MessageBox.error("Excel işlenirken hata oluştu: " + (err.message || err));
+                }
+            };
+
+            oReader.onerror = () => {
+                BusyIndicator.hide();
+                MessageBox.error("Dosya okunurken bir hata oluştu.");
+            };
+
+            oReader.readAsArrayBuffer(oFile);
+        },
+
+        // Önizleme tablosunda anlık arama
+        onSearchPreview: function (oEvent) {
+            const sQuery = oEvent.getParameter("newValue") || "";
+            const oTable = this.byId("previewTable");
+            const oBinding = oTable.getBinding("items");
+
+            if (!oBinding) {
+                return;
+            }
+
+            if (sQuery) {
+                const oFilter = new Filter({
+                    filters: [
+                        new Filter("IHREZ", FilterOperator.Contains, sQuery),
+                        new Filter("KDMAT", FilterOperator.Contains, sQuery),
+                        new Filter("MATLUP_NO", FilterOperator.Contains, sQuery),
+                        new Filter("MATLUP_TIPI", FilterOperator.Contains, sQuery)
+                    ],
+                    and: false
+                });
+                oBinding.filter([oFilter]);
+            } else {
+                oBinding.filter([]);
+            }
+        },
+
+        // Önizlemeyi temizleme
+        onClearPreview: function () {
+            this._oSelectedFile = null;
+            this._aParsedPayload = [];
+
+            const oUploader = this.byId("fileUploader");
+            if (oUploader) {
+                oUploader.clear();
+            }
+
+            const oSearchField = this.byId("searchField");
+            if (oSearchField) {
+                oSearchField.setValue("");
+            }
+
+            const oPreviewModel = this.getView().getModel("previewModel");
+            if (oPreviewModel) {
+                oPreviewModel.setProperty("/items", []);
+                oPreviewModel.setProperty("/count", 0);
+                oPreviewModel.setProperty("/totalMatrah", "0,00");
+                oPreviewModel.setProperty("/totalTutar", "0,00");
+                oPreviewModel.setProperty("/fileName", "");
+            }
+
+            const oTable = this.byId("previewTable");
+            if (oTable && oTable.getBinding("items")) {
+                oTable.getBinding("items").filter([]);
             }
         },
 
@@ -41,7 +228,6 @@ sap.ui.define([
          */
         onDownloadTemplatePress: function () {
             const aColumns = this._getTemplateColumns();
-            // Şablonda başlıkların altına örnek/boş satır eklenerek uyarısız indirilmesi sağlanır
             const aData = [{}]; 
 
             const oSettings = {
@@ -71,8 +257,8 @@ sap.ui.define([
                     .finally(function () {
                         oSpreadsheet.destroy();
                     });
-            } catch (oException) {
-                MessageBox.error("Excel şablonu oluşturulamadı.");
+            } catch (ex) {
+                MessageBox.error("Excel şablonu oluşturulamadı: " + ex.message);
             }
         },
 
@@ -80,8 +266,6 @@ sap.ui.define([
          * Excel şablonu sütun başlıkları ve tipleri
          */
         _getTemplateColumns: function () {
-            // Kolon yapılandırmaları; Excel hücresi tiplerine göre veri formatlanması için
-            // type property'leri (string, number, date) SAP standartlarına uygun belirlenmiştir.
             return [
                 { label: "Matlup Tipi", property: "MatlupTipi", type: "string", width: 15 },
                 { label: "Matlup No", property: "MatlupNo", type: "string", width: 15 },
@@ -105,127 +289,70 @@ sap.ui.define([
         },
 
         /**
-         * Seçilen Excel dosyasını okur, CDS alanlarına eşler ve tek bir OData V4 Batch içinde kaydeder.
+         * Seçilen Excel dosyasını onay sonrası CDS / OData V4 servisine yükler.
          */
-        onUploadPress: async function () {
-            const oFileUploader = this.byId("fileUploader");
-            let oFile = this._oSelectedFile;
-
-            if (!oFile) {
-                const oDomRef = oFileUploader.getFocusDomRef();
-                if (oDomRef && oDomRef.files && oDomRef.files.length > 0) {
-                    oFile = oDomRef.files[0];
-                }
-            }
-
-            if (!oFile) {
-                MessageBox.warning("Lütfen yüklemek için bir Excel dosyası (.xlsx, .xls) seçiniz.");
+        onUploadPress: function () {
+            if (!this._aParsedPayload || this._aParsedPayload.length === 0) {
+                MessageBox.warning("Lütfen öncelikle yüklenecek geçerli bir Excel dosyası seçiniz.");
                 return;
             }
 
-            const oXLSX = window.XLSX;
-            if (!oXLSX) {
-                MessageBox.error("Excel okuma kütüphanesi yüklenemedi. Lütfen sayfayı yenileyip tekrar deneyiniz.");
-                return;
-            }
+            const iCount = this._aParsedPayload.length;
 
-            const oReader = new FileReader();
-
-            oReader.onload = async (e) => {
-                try {
-                    BusyIndicator.show(0);
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = oXLSX.read(data, { type: "array" });
-
-                    if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
-                        BusyIndicator.hide();
-                        MessageBox.error("Excel dosyası içinde okunabilir sayfa bulunamadı.");
-                        return;
+            MessageBox.confirm(
+                "Önizlemedeki " + iCount + " adet kayıt SAP sistemine aktarılacaktır.\n\nDevam etmek istiyor musunuz?",
+                {
+                    title: "Kayıt Onayı",
+                    actions: [MessageBox.Action.YES, MessageBox.Action.NO],
+                    emphasizedAction: MessageBox.Action.YES,
+                    onClose: (sAction) => {
+                        if (sAction === MessageBox.Action.YES) {
+                            this._executeBatchUpload();
+                        }
                     }
-
-                    const firstSheetName = workbook.SheetNames[0];
-                    const worksheet = workbook.Sheets[firstSheetName];
-                    const aRawData = oXLSX.utils.sheet_to_json(worksheet, { defval: "", raw: false });
-
-                    if (!aRawData || aRawData.length === 0) {
-                        BusyIndicator.hide();
-                        MessageBox.warning("Seçilen Excel dosyasında veri satırı bulunamadı.");
-                        return;
-                    }
-
-                    // Excel Sütunlarını CDS / OData alanlarına eşleme (Mapping)
-                    // Hem şablon etiketlerini ("İlan No", "İlan Veren Müşteri" vb.) hem de teknik adları destekler
-                    const aPayload = aRawData.map((row) => {
-                        return {
-                            MATLUP_TIPI:        String(row["Matlup Tipi"] ?? row["MATLUP_TIPI"] ?? row["MatlupTipi"] ?? "").trim(),
-                            MATLUP_NO:          String(row["Matlup No"] ?? row["MATLUP_NO"] ?? row["MatlupNo"] ?? "").trim(),
-                            MATLUP_TARIHI:      String(row["Matlup Tarihi"] ?? row["MATLUP_TARIHI"] ?? row["MatlupTarihi"] ?? "").trim(),
-                            IHREZ:              String(row["İlan No"] ?? row["Ilan No"] ?? row["ILAN_NO"] ?? row["IlanNo"] ?? row["IHREZ"] ?? "").trim(),
-                            KDMAT:              String(row["İlan Veren Müşteri"] ?? row["Ilan Veren Musteri"] ?? row["MUSTERI_NO"] ?? row["IlanVerenMusteri"] ?? row["KDMAT"] ?? "").trim(),
-                            IPTAL:              String(row["İptal?"] ?? row["Iptal?"] ?? row["İptal"] ?? row["Iptal"] ?? row["IPTAL"] ?? "").trim(),
-                            KWMENG:             String(row["Ebat"] ?? row["EBAT"] ?? row["KWMENG"] ?? "").trim(),
-                            ZB00:               String(row["Birim Fiyat"] ?? row["BIRIM_FIYAT"] ?? row["BirimFiyat"] ?? row["ZB00"] ?? "").trim(),
-                            WAERK:              String(row["Pb."] ?? row["Pb"] ?? row["PARA_BIRIMI"] ?? row["Para Birimi"] ?? row["WAERK"] ?? "").trim(),
-                            YAYINTARIHI:        String(row["Yayın Tarihi"] ?? row["Yayin Tarihi"] ?? row["YAYINTARIHI"] ?? row["YayinTarihi"] ?? "").trim(),
-                            ZBIL:               String(row["İlan Bedeli"] ?? row["Ilan Bedeli"] ?? row["ILAN_BEDELI"] ?? row["IlanBedeli"] ?? row["ZBIL"] ?? "").trim(),
-                            ZBKO:               String(row["Komisyon Oranı"] ?? row["Komisyon Orani"] ?? row["KOMISYON_ORANI"] ?? row["KomisyonOrani"] ?? row["ZBKO"] ?? "").trim(),
-                            ZBKT:               String(row["Komisyon Bedeli"] ?? row["KOMISYON_BEDELI"] ?? row["KomisyonBedeli"] ?? row["ZBKT"] ?? "").trim(),
-                            ZBFM:               String(row["Satıcı Fatura Matrah"] ?? row["Satici Fatura Matrah"] ?? row["SATICIFATURAMATRAH"] ?? row["SaticiFaturaMatrah"] ?? row["ZBFM"] ?? "").trim(),
-                            KDV:                String(row["KDV"] ?? row["Kdv"] ?? "").trim(),
-                            TEVKIFAT:           String(row["Tevkifat"] ?? row["TEVKIFAT"] ?? "").trim(),
-                            TUTAR:              String(row["Tutar"] ?? row["TUTAR"] ?? "").trim(),
-                            SATICIFATURATUTARI: String(row["Satıcı Fatura Tutarı"] ?? row["Satici Fatura Tutari"] ?? row["SATICIFATURATUTARI"] ?? row["SaticiFaturaTutari"] ?? "").trim()
-                        };
-                    }).filter((item) => {
-                        // Tamamen boş satırları filtrele
-                        return Object.values(item).some((val) => val !== "");
-                    });
-
-                    if (aPayload.length === 0) {
-                        BusyIndicator.hide();
-                        MessageBox.warning("Excel dosyasında geçerli veri satırı bulunamadı.");
-                        return;
-                    }
-
-                    // OData V4 Model üzerinden Tekil Batch Grubu ile Backend'e gönderim
-                    const oModel = this.getView().getModel();
-                    const sGroupId = "excelUploadGroup_" + Date.now();
-
-                    const oListBinding = oModel.bindList("/ZSD_BIK_EXCEL_UP_DD", null, null, null, {
-                        $$updateGroupId: sGroupId
-                    });
-
-                    aPayload.forEach((oRowData) => {
-                        oListBinding.create(oRowData, true);
-                    });
-
-                    // Batch isteğini gönder
-                    await oModel.submitBatch(sGroupId);
-                    BusyIndicator.hide();
-
-                    if (oModel.hasPendingChanges(sGroupId)) {
-                        oListBinding.resetChanges();
-                        MessageBox.error("Veriler kaydedilirken bir hata oluştu. Lütfen verilerinizi ve yetkilerinizi kontrol ediniz.");
-                    } else {
-                        MessageBox.success(`${aPayload.length} adet kayıt başarıyla sisteme aktarıldı.`, {
-                            onClose: () => {
-                                oFileUploader.clear();
-                                this._oSelectedFile = null;
-                            }
-                        });
-                    }
-                } catch (err) {
-                    BusyIndicator.hide();
-                    MessageBox.error("Excel işlenirken beklenmeyen bir hata oluştu: " + (err.message || err));
                 }
-            };
+            );
+        },
 
-            oReader.onerror = function () {
+        // Gerçek OData Batch Kayıt işlemi
+        _executeBatchUpload: async function () {
+            try {
+                BusyIndicator.show(0);
+                const aPayload = this._aParsedPayload;
+
+                const oModel = this.getView().getModel();
+                const sGroupId = "excelUploadGroup_" + Date.now();
+
+                const oListBinding = oModel.bindList("/ZSD_BIK_EXCEL_UP_DD", null, null, null, {
+                    $$updateGroupId: sGroupId
+                });
+
+                aPayload.forEach((oRowData) => {
+                    // Index alanını kopyadan çıkar
+                    const oRecord = Object.assign({}, oRowData);
+                    delete oRecord.Index;
+                    oListBinding.create(oRecord, true);
+                });
+
+                // Batch isteğini gönder
+                await oModel.submitBatch(sGroupId);
                 BusyIndicator.hide();
-                MessageBox.error("Dosya okunurken sistemsel bir hata oluştu.");
-            };
 
-            oReader.readAsArrayBuffer(oFile);
+                if (oModel.hasPendingChanges(sGroupId)) {
+                    oListBinding.resetChanges();
+                    MessageBox.error("Veriler kaydedilirken bir hata oluştu. Lütfen verilerinizi ve yetkilerinizi kontrol ediniz.");
+                } else {
+                    MessageBox.success(aPayload.length + " adet BİK kaydı başarıyla sisteme aktarıldı.", {
+                        title: "İşlem Başarılı",
+                        onClose: () => {
+                            this.onClearPreview();
+                        }
+                    });
+                }
+            } catch (err) {
+                BusyIndicator.hide();
+                MessageBox.error("Excel verileri yüklenirken beklenmeyen bir hata oluştu: " + (err.message || err));
+            }
         }
     });
 });

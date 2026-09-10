@@ -29,6 +29,7 @@
   },
   "sap.ui": {
     "technology": "UI5",
+    "fullWidth": true,
     "icons": {
       "icon": "",
       "favIcon": "",
@@ -44,6 +45,9 @@
     }
   },
   "sap.ui5": {
+    "config": {
+      "fullWidth": true
+    },
     "flexEnabled": true,
     "dependencies": {
       "minUI5Version": "1.148.8",

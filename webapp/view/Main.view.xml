@@ -3,40 +3,150 @@
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:core="sap.ui.core"
-    xmlns:f="sap.ui.layout.form">
+    xmlns:f="sap.ui.layout.form"
+    xmlns:l="sap.ui.layout">
     
-    <Page title="BIK Excel Upload" showNavButton="false">
+    <Page title="Demirören Medya - BİK Excel Yükleme" showNavButton="false" class="sapUiResponsiveContentPadding">
+        
+        <!-- Header Hero Banner -->
+        <headerContent>
+            <Button icon="sap-icon://sys-help" tooltip="Yardım &amp; Bilgi" type="Transparent" press=".onHelpPress" />
+        </headerContent>
+
         <content>
-            <!-- 1. Grup: Şirket Kodu -->
-            <Panel headerText="Şirket Kodu" expandable="false" class="sapUiResponsiveMargin">
-                <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanXL="2" labelSpanL="3" labelSpanM="4" labelSpanS="12">
-                    <f:content>
-                        <Label text="Şirket kodu" required="true" />
-                        <Input id="inpBukrs" showValueHelp="true" valueHelpRequest=".onValueHelpRequest($event, 'Bukrs')" width="200px" />
-                    </f:content>
-                </f:SimpleForm>
-            </Panel>
+            <VBox class="sapUiSmallMarginBottom">
+                <!-- Hero Header Card -->
+                <HBox alignItems="Center" justifyContent="SpaceBetween" class="heroHeaderCard sapUiSmallMarginBottom">
+                    <HBox alignItems="Center">
+                        <Avatar src="sap-icon://org-chart" displaySize="M" displayShape="Circle" backgroundColor="Accent8" class="sapUiSmallMarginEnd" />
+                        <VBox>
+                            <Title text="BİK Excel Veri Yükleme Portalı" level="H2" class="sapUiNoMargin" />
+                            <Text text="Basın İlan Kurumu Satış Verileri Entegrasyonu ve Aktarımı" class="heroHeaderSubtitle" />
+                        </VBox>
+                    </HBox>
+                    <HBox alignItems="Center">
+                        <Text text="Adım 1: Organizasyon Seçimi" class="stepBadge" />
+                    </HBox>
+                </HBox>
 
-            <!-- 2. Grup: Organizasyon Verileri -->
-            <Panel headerText="Organizasyon Verileri" expandable="false" class="sapUiResponsiveMargin">
-                <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanXL="2" labelSpanL="3" labelSpanM="4" labelSpanS="12">
-                    <f:content>
-                        <Label text="Satış organizasyonu" required="true" />
-                        <Input id="inpVkorg" showValueHelp="true" valueHelpRequest=".onValueHelpRequest($event, 'Vkorg')" width="200px" />
+                <!-- Information Strip -->
+                <MessageStrip
+                    text="Lütfen işlem yapmak istediğiniz Şirket Kodu ve Satış Organizasyonunu seçiniz. Zorunlu alanları doldurduktan sonra Excel Yükleme adımına geçebilirsiniz."
+                    type="Information"
+                    showIcon="true"
+                    showCloseButton="false"
+                    class="sapUiSmallMarginBottom" />
 
-                        <Label text="Dağıtım kanalı" />
-                        <Input id="inpVtweg" showValueHelp="true" valueHelpRequest=".onValueHelpRequest($event, 'Vtweg')" width="200px" />
+                <!-- Form Grid -->
+                <l:Grid defaultSpan="XL6 L6 M12 S12" class="sapUiNoContentPadding">
+                    <!-- 1. Grup: Şirket Kodu -->
+                    <Panel headerText="1. Şirket Kodu Seçimi" expandable="false" class="modernCard sapUiTinyMargin">
+                        <headerToolbar>
+                            <OverflowToolbar height="3rem">
+                                <core:Icon src="sap-icon://building" class="cardHeaderIcon" />
+                                <Title text="Şirket Kodu Bilgisi" level="H4" />
+                            </OverflowToolbar>
+                        </headerToolbar>
+                        <f:SimpleForm 
+                            editable="true" 
+                            layout="ResponsiveGridLayout" 
+                            labelSpanXL="4" 
+                            labelSpanL="4" 
+                            labelSpanM="4" 
+                            labelSpanS="12"
+                            adjustLabelSpan="false"
+                            emptySpanXL="0"
+                            emptySpanL="0"
+                            emptySpanM="0"
+                            emptySpanS="0"
+                            columnsXL="1"
+                            columnsL="1"
+                            columnsM="1">
+                            <f:content>
+                                <Label text="Şirket Kodu" required="true" />
+                                <Input 
+                                    id="inpBukrs" 
+                                    showValueHelp="true" 
+                                    valueHelpRequest=".onValueHelpRequest($event, 'Bukrs')" 
+                                    placeholder="Şirket kodu seçiniz (F4)..."
+                                    liveChange=".onInputChange"
+                                    showClearIcon="true" />
+                            </f:content>
+                        </f:SimpleForm>
+                    </Panel>
 
-                        <Label text="Bölüm" />
-                        <Input id="inpSpart" showValueHelp="true" valueHelpRequest=".onValueHelpRequest($event, 'Spart')" width="200px" />
-                    </f:content>
-                </f:SimpleForm>
-            </Panel>
+                    <!-- 2. Grup: Organizasyon Verileri -->
+                    <Panel headerText="2. Organizasyon Verileri" expandable="false" class="modernCard sapUiTinyMargin">
+                        <headerToolbar>
+                            <OverflowToolbar height="3rem">
+                                <core:Icon src="sap-icon://tree" class="cardHeaderIcon" />
+                                <Title text="Organizasyon Yapısı" level="H4" />
+                            </OverflowToolbar>
+                        </headerToolbar>
+                        <f:SimpleForm 
+                            editable="true" 
+                            layout="ResponsiveGridLayout" 
+                            labelSpanXL="4" 
+                            labelSpanL="4" 
+                            labelSpanM="4" 
+                            labelSpanS="12"
+                            adjustLabelSpan="false"
+                            emptySpanXL="0"
+                            emptySpanL="0"
+                            emptySpanM="0"
+                            emptySpanS="0"
+                            columnsXL="1"
+                            columnsL="1"
+                            columnsM="1">
+                            <f:content>
+                                <Label text="Satış Organizasyonu" required="true" />
+                                <Input 
+                                    id="inpVkorg" 
+                                    showValueHelp="true" 
+                                    valueHelpRequest=".onValueHelpRequest($event, 'Vkorg')" 
+                                    placeholder="Satış organizasyonu seçiniz (F4)..."
+                                    liveChange=".onInputChange"
+                                    showClearIcon="true" />
 
-            <!-- Git Butonu -->
-            <HBox justifyContent="End" class="sapUiResponsiveMargin">
-                <Button text="Git" type="Emphasized" press=".onGoPress" width="100px" />
-            </HBox>
+                                <Label text="Dağıtım Kanalı" />
+                                <Input 
+                                    id="inpVtweg" 
+                                    showValueHelp="true" 
+                                    valueHelpRequest=".onValueHelpRequest($event, 'Vtweg')" 
+                                    placeholder="Dağıtım kanalı seçiniz (Opsiyonel)..."
+                                    showClearIcon="true" />
+
+                                <Label text="Bölüm" />
+                                <Input 
+                                    id="inpSpart" 
+                                    showValueHelp="true" 
+                                    valueHelpRequest=".onValueHelpRequest($event, 'Spart')" 
+                                    placeholder="Bölüm seçiniz (Opsiyonel)..."
+                                    showClearIcon="true" />
+                            </f:content>
+                        </f:SimpleForm>
+                    </Panel>
+                </l:Grid>
+            </VBox>
         </content>
+
+        <!-- Modern Footer Toolbar -->
+        <footer>
+            <OverflowToolbar>
+                <Button 
+                    text="Formu Temizle" 
+                    icon="sap-icon://refresh" 
+                    type="Transparent" 
+                    press=".onResetPress" />
+                <ToolbarSpacer />
+                <Button 
+                    id="btnGo" 
+                    text="Excel Yükleme Adımına İlerle" 
+                    icon="sap-icon://navigation-right-arrow" 
+                    type="Emphasized" 
+                    iconFirst="false"
+                    press=".onGoPress" />
+            </OverflowToolbar>
+        </footer>
     </Page>
 </mvc:View>

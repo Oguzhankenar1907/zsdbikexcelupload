@@ -6,39 +6,193 @@
     xmlns:f="sap.ui.layout.form"
     xmlns:u="sap.ui.unified">
     
-    <!-- showNavButton="true" ile kullanıcının seçim ekranına geri dönebilmesini sağlıyoruz -->
-    <Page title="BIK Excel Upload" showNavButton="true" navButtonPress=".onNavBack">
+    <Page 
+        title="BİK Excel Yükleme ve Önizleme" 
+        showNavButton="true" 
+        navButtonPress=".onNavBack"
+        class="sapUiResponsiveContentPadding">
+        
+        <!-- Header Actions: Şablon İndir -->
+        <headerContent>
+            <Button 
+                icon="sap-icon://excel-attachment" 
+                text="Şablon İndir" 
+                type="Transparent" 
+                press=".onDownloadTemplatePress" 
+                tooltip="Standart Excel Şablonunu İndir" />
+        </headerContent>
+
         <content>
-            <Panel class="sapUiResponsiveMargin" expandable="false">
-                <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanXL="2" labelSpanL="3" labelSpanM="4" labelSpanS="12">
-                    <f:content>
-                        <Label text="Dosyanın adı" />
-                        <u:FileUploader id="fileUploader" 
-                                        width="100%" 
-                                        buttonText="" 
-                                        icon="sap-icon://attachment"
-                                        fileType="xlsx,xls"
-                                        change=".onFileChange"
-                                        placeholder="Lütfen dosya seçiniz..." />
-                    </f:content>
-                </f:SimpleForm>
-            </Panel>
-            
-            <HBox justifyContent="End" class="sapUiResponsiveMargin">
-                <Button id="btnDownloadTemplate" 
-                        text="Şablon İndir" 
-                        type="Transparent" 
-                        icon="sap-icon://excel-attachment" 
-                        press=".onDownloadTemplatePress" 
-                        class="sapUiSmallMarginEnd" />
+            <VBox class="sapUiSmallMarginBottom">
+                
+                <!-- Hero Header Card (Soft Slate) -->
+                <HBox alignItems="Center" justifyContent="SpaceBetween" class="heroHeaderCard sapUiSmallMarginBottom">
+                    <HBox alignItems="Center">
+                        <Avatar src="sap-icon://excel-attachment" displaySize="M" displayShape="Circle" backgroundColor="Accent8" class="sapUiSmallMarginEnd" />
+                        <VBox>
+                            <Title text="BİK Excel Dosyası Yükleme" level="H2" class="sapUiNoMargin" />
+                            <Text text="Excel dosyanızı seçerek yükleme öncesi kayıtları kontrol edebilir ve sisteme aktarabilirsiniz." class="heroHeaderSubtitle" />
+                        </VBox>
+                    </HBox>
+                    <HBox alignItems="Center">
+                        <Text text="Adım 2: Dosya Yükleme &amp; Önizleme" class="stepBadge" />
+                    </HBox>
+                </HBox>
+
+
+                <!-- 1. Excel Dosyası Seçimi (Full Width Clean Panel) -->
+                <Panel expandable="false" class="modernCard sapUiSmallMarginBottom">
+                    <headerToolbar>
+                        <OverflowToolbar height="3rem">
+                            <core:Icon src="sap-icon://attachment" class="cardHeaderIcon" />
+                            <Title text="Excel Dosyası Seçimi" level="H4" />
+                        </OverflowToolbar>
+                    </headerToolbar>
+                    <VBox class="sapUiSmallMargin">
+                        <u:FileUploader 
+                            id="fileUploader" 
+                            width="100%" 
+                            buttonText="Dosya Seç (.xlsx, .xls)" 
+                            icon="sap-icon://attachment"
+                            iconFirst="true"
+                            fileType="xlsx,xls"
+                            mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                            change=".onFileChange"
+                            typeMissmatch=".onFileTypeMismatch"
+                            placeholder="Lütfen yüklemek istediğiniz Excel dosyasını seçiniz..."
+                            class="sapUiSmallMarginBottom" />
                         
-                <Button id="btnUpload" 
-                        text="Yükle" 
-                        type="Emphasized" 
-                        icon="sap-icon://upload" 
-                        press=".onUploadPress" 
-                        width="100px" />
-            </HBox>
+                        <HBox justifyContent="SpaceBetween" alignItems="Center">
+                            <Text text="Desteklenen Formatlar: .xlsx, .xls" class="sapUiTinyMarginTop" style="color: #64748b; font-size: 0.85rem;" />
+                            <ObjectStatus 
+                                text="{= ${previewModel>/count} > 0 ? ${previewModel>/count} + ' Kayıt Okundu' : 'Dosya Bekleniyor' }" 
+                                state="{= ${previewModel>/count} > 0 ? 'Success' : 'None' }"
+                                icon="{= ${previewModel>/count} > 0 ? 'sap-icon://sys-enter-2' : 'sap-icon://document' }" />
+                        </HBox>
+                    </VBox>
+                </Panel>
+
+                <!-- 2. Canlı Excel Önizleme ve İstatistikler (SADECE DOSYA YÜKLENDİĞİNDE GÖRÜNÜR) -->
+                <VBox visible="{= ${previewModel>/count} > 0 }" class="sapUiNoContentPadding">
+                    
+
+                    <!-- Live Data Preview Table Card -->
+                    <Panel expandable="false" class="modernCard sapUiSmallMarginBottom">
+                        <headerToolbar>
+                            <OverflowToolbar height="3.5rem">
+                                <core:Icon src="sap-icon://table-view" class="cardHeaderIcon" />
+                                <Title text="Excel Veri Önizleme" level="H4" />
+                                <Text text="{previewModel>/count} Satır" class="sapUiSmallMarginBegin customCountBadge" />
+                                
+                                <ToolbarSpacer />
+                                
+                                <SearchField 
+                                    id="searchField"
+                                    placeholder="Önizlemede Ara (İlan No, Müşteri, Matlup No)..." 
+                                    width="300px" 
+                                    liveChange=".onSearchPreview" />
+                                    
+                                <Button 
+                                    text="Önizlemeyi Sıfırla" 
+                                    icon="sap-icon://clear-all" 
+                                    type="Transparent" 
+                                    press=".onClearPreview" />
+                            </OverflowToolbar>
+                        </headerToolbar>
+
+                        <!-- Preview Table -->
+                        <ScrollContainer horizontal="true" vertical="false" width="100%">
+                            <Table 
+                                id="previewTable" 
+                                items="{path: 'previewModel>/items'}" 
+                                growing="true" 
+                                growingThreshold="20"
+                                growingScrollToLoad="true"
+                                class="previewTable"
+                                alternateRowColors="true"
+                                sticky="ColumnHeaders">
+                                
+                                <columns>
+                                    <Column width="60px" hAlign="Center"><Text text="#" /></Column>
+                                    <Column width="110px"><Text text="Matlup Tipi" /></Column>
+                                    <Column width="110px"><Text text="Matlup No" /></Column>
+                                    <Column width="110px"><Text text="Matlup Tarihi" /></Column>
+                                    <Column width="110px"><Text text="İlan No" /></Column>
+                                    <Column width="180px"><Text text="İlan Veren Müşteri" /></Column>
+                                    <Column width="80px" hAlign="Center"><Text text="İptal?" /></Column>
+                                    <Column width="90px"><Text text="Ebat" /></Column>
+                                    <Column width="110px" hAlign="End"><Text text="Birim Fiyat" /></Column>
+                                    <Column width="70px" hAlign="Center"><Text text="Pb." /></Column>
+                                    <Column width="110px"><Text text="Yayın Tarihi" /></Column>
+                                    <Column width="120px" hAlign="End"><Text text="İlan Bedeli" /></Column>
+                                    <Column width="90px" hAlign="End"><Text text="Kom. %" /></Column>
+                                    <Column width="120px" hAlign="End"><Text text="Kom. Bedeli" /></Column>
+                                    <Column width="130px" hAlign="End"><Text text="Satıcı Fatura Matrah" /></Column>
+                                    <Column width="90px" hAlign="End"><Text text="KDV" /></Column>
+                                    <Column width="100px" hAlign="End"><Text text="Tevkifat" /></Column>
+                                    <Column width="120px" hAlign="End"><Text text="Tutar" /></Column>
+                                    <Column width="130px" hAlign="End"><Text text="Satıcı Fatura Tutarı" /></Column>
+                                </columns>
+                                
+                                <items>
+                                    <ColumnListItem vAlign="Middle">
+                                        <cells>
+                                            <Text text="{previewModel>Index}" />
+                                            <Text text="{previewModel>MATLUP_TIPI}" />
+                                            <Text text="{previewModel>MATLUP_NO}" />
+                                            <Text text="{previewModel>MATLUP_TARIHI}" />
+                                            <ObjectIdentifier title="{previewModel>IHREZ}" />
+                                            <Text text="{previewModel>KDMAT}" />
+                                            <ObjectStatus text="{previewModel>IPTAL}" state="{= ${previewModel>IPTAL} ? 'Warning' : 'None' }" />
+                                            <Text text="{previewModel>KWMENG}" />
+                                            <Text text="{previewModel>ZB00}" />
+                                            <ObjectStatus text="{previewModel>WAERK}" state="Information" />
+                                            <Text text="{previewModel>YAYINTARIHI}" />
+                                            <Text text="{previewModel>ZBIL}" />
+                                            <Text text="{previewModel>ZBKO}" />
+                                            <Text text="{previewModel>ZBKT}" />
+                                            <Text text="{previewModel>ZBFM}" />
+                                            <Text text="{previewModel>KDV}" />
+                                            <Text text="{previewModel>TEVKIFAT}" />
+                                            <ObjectNumber number="{previewModel>TUTAR}" unit="{previewModel>WAERK}" state="Success" emphasized="true" />
+                                            <Text text="{previewModel>SATICIFATURATUTARI}" />
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                        </ScrollContainer>
+                    </Panel>
+                </VBox>
+            </VBox>
         </content>
+
+        <!-- Footer Action Toolbar -->
+        <footer>
+            <OverflowToolbar>
+                <Button 
+                    text="Geri Dön" 
+                    icon="sap-icon://nav-back" 
+                    press=".onNavBack" />
+                <Button 
+                    text="Önizlemeyi Temizle" 
+                    icon="sap-icon://clear-all" 
+                    type="Transparent" 
+                    press=".onClearPreview" 
+                    visible="{= ${previewModel>/count} > 0 }" />
+                <ToolbarSpacer />
+                <Button 
+                    text="Şablon İndir" 
+                    icon="sap-icon://excel-attachment" 
+                    type="Transparent" 
+                    press=".onDownloadTemplatePress" />
+                <Button 
+                    id="btnUpload" 
+                    text="{= ${previewModel>/count} > 0 ? 'Verileri Sisteme Aktar (' + ${previewModel>/count} + ' Kayıt)' : 'Verileri Sisteme Aktar' }" 
+                    type="Emphasized" 
+                    icon="sap-icon://upload-to-cloud" 
+                    enabled="{= ${previewModel>/count} > 0 }"
+                    press=".onUploadPress" />
+            </OverflowToolbar>
+        </footer>
     </Page>
 </mvc:View>

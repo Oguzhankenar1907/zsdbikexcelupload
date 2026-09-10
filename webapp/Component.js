@@ -19,6 +19,19 @@ sap.ui.define([
             // set the device model
             this.setModel(models.createDeviceModel(), "device");
 
+            // Global application model for sharing selected organizational units and preview state
+            const oAppModel = new sap.ui.model.json.JSONModel({
+                selectedOrg: {
+                    bukrs: "",
+                    bukrsText: "",
+                    vkorg: "",
+                    vkorgText: "",
+                    vtweg: "",
+                    spart: ""
+                }
+            });
+            this.setModel(oAppModel, "appModel");
+
             // enable routing
             this.getRouter().initialize();
         }

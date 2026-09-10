@@ -2,17 +2,18 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageBox",
+    "sap/m/MessageToast",
     "sap/m/SelectDialog",
     "sap/m/StandardListItem",
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator"
-], (Controller, JSONModel, MessageBox, SelectDialog, StandardListItem, Filter, FilterOperator) => {
+], (Controller, JSONModel, MessageBox, MessageToast, SelectDialog, StandardListItem, Filter, FilterOperator) => {
     "use strict";
 
     return Controller.extend("com.demiroren.golive.zsdbikexcelupload.controller.Main", {
         
         onInit() {
-            // Value Help (F4) ekranları için statik JSON verilerimiz
+            // Value Help (F4) verileri
             const oValueHelpData = {
                 Bukrs: [
                     { ID: "1800", Name: "DEMİRÖREN YAYINCILIK VE GAZETECİLİK" },
@@ -34,7 +35,6 @@ sap.ui.define([
                 ]
             };
 
-            // Verileri 'vhModel' adıyla View'a bağlıyoruz
             const oModel = new JSONModel(oValueHelpData);
             this.getView().setModel(oModel, "vhModel");
         },
@@ -42,39 +42,44 @@ sap.ui.define([
         // Ortak Value Help (Arama Ekranı) Açma Fonksiyonu
         onValueHelpRequest: function (oEvent, sFieldType) {
             const oInput = oEvent.getSource();
-            this._oCurrentInput = oInput; // Seçilen değeri geri yazmak için input referansını tutuyoruz
+            this._oCurrentInput = oInput;
 
-            // Hangi alandan tıklandığına göre başlık belirliyoruz
-            const sTitle = sFieldType === "Bukrs" ? "Şirket Kodu Seçimi" : 
-                           sFieldType === "Vkorg" ? "Satış Org. Seçimi" :
-                           sFieldType === "Vtweg" ? "Dağıtım Kanalı Seçimi" : "Bölüm Seçimi";
+            let sTitle = "Bölüm Seçimi";
+            if (sFieldType === "Bukrs") {
+                sTitle = "Şirket Kodu Seçimi";
+            } else if (sFieldType === "Vkorg") {
+                sTitle = "Satış Org. Seçimi";
+            } else if (sFieldType === "Vtweg") {
+                sTitle = "Dağıtım Kanalı Seçimi";
+            }
 
-            // Dialog nesnesini oluşturuyoruz
             const oSelectDialog = new SelectDialog({
                 title: sTitle,
                 search: this.onValueHelpSearch.bind(this),
-                confirm: this.onValueHelpConfirm.bind(this)
+                confirm: this.onValueHelpConfirm.bind(this),
+                cancel: function () {
+                    this._oCurrentInput = null;
+                }.bind(this)
             });
 
             oSelectDialog.setModel(this.getView().getModel("vhModel"));
 
-            // İlgili JSON dizisini listeye bağlıyoruz
             oSelectDialog.bindAggregation("items", {
                 path: "/" + sFieldType,
                 template: new StandardListItem({
                     title: "{ID}",
-                    description: "{Name}"
+                    description: "{Name}",
+                    info: sFieldType === "Bukrs" || sFieldType === "Vkorg" ? "Grup Şirketi" : ""
                 })
             });
 
             oSelectDialog.open();
         },
 
-        // SelectDialog'da arama yapma
+        // SelectDialog arama
         onValueHelpSearch: function (oEvent) {
             const sValue = oEvent.getParameter("value");
             
-            // Hem ID (Örn: 1800) hem de Name (Örn: DEMİRÖREN) alanlarında arama yapıyoruz
             const oFilter = new Filter({
                 filters: [
                     new Filter("ID", FilterOperator.Contains, sValue),
@@ -86,48 +91,128 @@ sap.ui.define([
             oEvent.getSource().getBinding("items").filter([oFilter]);
         },
 
-        // SelectDialog'dan bir satır seçildiğinde Input'a formatlı yazma
+        // Değer seçildiğinde
         onValueHelpConfirm: function (oEvent) {
             const oSelectedItem = oEvent.getParameter("selectedItem");
             
             if (oSelectedItem && this._oCurrentInput) {
-                const sId = oSelectedItem.getTitle(); // Örn: 1800
-                const sName = oSelectedItem.getDescription(); // Örn: DEMİRÖREN YAYINCILIK...
+                const sId = oSelectedItem.getTitle();
+                const sName = oSelectedItem.getDescription();
                 
-                // Input alanına "1800 - DEMİRÖREN YAYINCILIK..." formatında yazdırıyoruz
                 this._oCurrentInput.setValue(`${sId} - ${sName}`);
+                this._oCurrentInput.setValueState("None");
+                this._oCurrentInput.setValueStateText("");
             }
             
-            // İşlem bitince referansı temizliyoruz
             this._oCurrentInput = null;
         },
 
-        // Ekranın altındaki "Git" butonuna basıldığında
+        // Input değeri değiştikçe hata durumunu temizleme
+        onInputChange: function (oEvent) {
+            const oInput = oEvent.getSource();
+            if (oInput.getValue()) {
+                oInput.setValueState("None");
+                oInput.setValueStateText("");
+            }
+        },
+
+        // Formu temizle
+        onResetPress: function () {
+            const oView = this.getView();
+            const aInputs = [
+                oView.byId("inpBukrs"),
+                oView.byId("inpVkorg"),
+                oView.byId("inpVtweg"),
+                oView.byId("inpSpart")
+            ];
+
+            aInputs.forEach((oInput) => {
+                if (oInput) {
+                    oInput.setValue("");
+                    oInput.setValueState("None");
+                    oInput.setValueStateText("");
+                }
+            });
+
+            MessageToast.show("Form alanları temizlendi.");
+        },
+
+        // Yardım butonu
+        onHelpPress: function () {
+            MessageBox.information(
+                "Bu portal Basın İlan Kurumu (BİK) satış verilerinin Excel formatında yüklenmesi amacıyla hazırlanmıştır.\n\n" +
+                "1. Adım: Şirket Kodu ve Satış Organizasyonunu seçiniz.\n" +
+                "2. Adım: Devam butonuna basarak Excel yükleme ve önizleme ekranına geçiniz.",
+                {
+                    title: "BİK Excel Yükleme Rehberi"
+                }
+            );
+        },
+
+        // Excel yükleme adımına geçiş
         onGoPress: function () {
             const oView = this.getView();
-            const sBukrsInputValue = oView.byId("inpBukrs").getValue();
-            const sVkorgInputValue = oView.byId("inpVkorg").getValue();
-            
-            // 1. KONTROL: Zorunlu alanlar boş mu?
-            if (!sBukrsInputValue || !sVkorgInputValue) {
-                MessageBox.warning("Lütfen Şirket Kodu ve Satış Organizasyonu alanlarını doldurunuz.");
+            const oBukrsInput = oView.byId("inpBukrs");
+            const oVkorgInput = oView.byId("inpVkorg");
+            const oVtwegInput = oView.byId("inpVtweg");
+            const oSpartInput = oView.byId("inpSpart");
+
+            const sBukrsValue = oBukrsInput.getValue().trim();
+            const sVkorgValue = oVkorgInput.getValue().trim();
+
+            let bValid = true;
+
+            // Şirket Kodu Kontrolü
+            if (!sBukrsValue) {
+                oBukrsInput.setValueState("Error");
+                oBukrsInput.setValueStateText("Şirket kodu alanı zorunludur.");
+                bValid = false;
+            } else {
+                oBukrsInput.setValueState("None");
+            }
+
+            // Satış Org Kontrolü
+            if (!sVkorgValue) {
+                oVkorgInput.setValueState("Error");
+                oVkorgInput.setValueStateText("Satış organizasyonu alanı zorunludur.");
+                bValid = false;
+            } else {
+                oVkorgInput.setValueState("None");
+            }
+
+            if (!bValid) {
+                MessageBox.warning("Lütfen zorunlu alanları (Şirket Kodu ve Satış Organizasyonu) doldurunuz.");
                 return;
             }
 
-            // Input'un içinde "1800 - DEMİRÖREN..." yazdığı için tireden öncesini (ID kısmını) alıyoruz
-            const sBukrsId = sBukrsInputValue.split(" - ")[0].trim();
-            const sVkorgId = sVkorgInputValue.split(" - ")[0].trim();
+            // ID Eşleşme Kontrolü
+            const sBukrsId = sBukrsValue.split(" - ")[0].trim();
+            const sVkorgId = sVkorgValue.split(" - ")[0].trim();
 
-            // 2. KONTROL: Şirket Kodu ve Satış Organizasyonu eşleşiyor mu?
             if (sBukrsId !== sVkorgId) {
-                // Eşleşmiyorsa hata mesajı ver
-                MessageBox.error("Şirket Kodu ve Satış Organizasyonu uyuşmamaktadır!!!");
+                oBukrsInput.setValueState("Error");
+                oVkorgInput.setValueStateText("Seçilen Şirket Kodu ile Satış Organizasyonu uyuşmalıdır.");
+                oVkorgInput.setValueState("Error");
+                MessageBox.error("Şirket Kodu ve Satış Organizasyonu uyuşmamaktadır! Lütfen aynı şirkete ait organizasyonu seçiniz.");
                 return;
             }
 
-            // Validasyonlar başarılıysa Excel yükleme (Upload) sayfasına geçiş yap (Routing)
+            // Global appModel'e seçilen organizasyon bilgilerini aktar
+            const oAppModel = this.getOwnerComponent().getModel("appModel");
+            if (oAppModel) {
+                oAppModel.setProperty("/selectedOrg", {
+                    bukrs: sBukrsId,
+                    bukrsText: sBukrsValue,
+                    vkorg: sVkorgId,
+                    vkorgText: sVkorgValue,
+                    vtweg: oVtwegInput.getValue().trim(),
+                    spart: oSpartInput.getValue().trim()
+                });
+            }
+
+            // RouteUpload ekranına geçiş
             const oRouter = this.getOwnerComponent().getRouter();
-            oRouter.navTo("RouteUpload"); 
+            oRouter.navTo("RouteUpload");
         }
     });
 });

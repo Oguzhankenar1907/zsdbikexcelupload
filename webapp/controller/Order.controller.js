@@ -130,7 +130,7 @@ _executeOrderCreation: async function (aItems) {
                 });
 
                 // API BİLGİLERİ VE KİMLİK DOĞRULAMA (Basic Auth)
-                const sBaseUrl = "https://my440393-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV";
+                const sBaseUrl = "/sap/opu/odata/sap/API_SALES_ORDER_SRV/";
                 const sUsername = "SERVICE_INTEGRATION";
                 const sPassword = "7abe26adcc2bbe1759c2f661445d934c2e75dac3492b8431251fcb9ff760478f";
                 const sAuthToken = "Basic " + btoa(sUsername + ":" + sPassword);
@@ -241,7 +241,7 @@ _executeOrderCreation: async function (aItems) {
                     console.log("----- GÖNDERİLECEK TEMİZ PAYLOAD -----", oPayload);
 
                     // FETCH İLE POST İŞLEMİ (Aldığımız CSRF Token ile)
-                    const pCreate = fetch(sBaseUrl + "/A_SalesOrder", {
+                    const pCreate = fetch(sBaseUrl + "A_SalesOrder", {
                         method: "POST",
                         headers: {
                             "Authorization": sAuthToken,

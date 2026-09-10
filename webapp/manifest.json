@@ -110,6 +110,13 @@
           "target": [
             "TargetUpload"
           ]
+        },
+        {
+          "name": "RouteOrder",
+          "pattern": "Order",
+          "target": [
+            "TargetOrder"
+          ]
         }
       ],
       "targets": {
@@ -120,6 +127,10 @@
         "TargetUpload": {
           "id": "Upload",
           "name": "Upload"
+        },
+        "TargetOrder": {
+          "id": "Order",
+          "name": "Order"
         }
       }
     },

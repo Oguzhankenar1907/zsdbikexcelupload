@@ -1,0 +1,114 @@
+<mvc:View
+    controllerName="com.demiroren.golive.zsdbikexcelupload.controller.Order"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    
+    <Page 
+        title="BİK Satış Siparişi Oluşturma" 
+        showNavButton="true" 
+        navButtonPress=".onNavBack"
+        class="sapUiResponsiveContentPadding">
+        
+        <content>
+            <VBox class="sapUiSmallMarginBottom">
+                
+                <!-- Hero Header Card (Soft Slate) -->
+                <HBox alignItems="Center" justifyContent="SpaceBetween" class="heroHeaderCard sapUiSmallMarginBottom">
+                    <HBox alignItems="Center">
+                        <Avatar src="sap-icon://sales-order" displaySize="M" displayShape="Circle" backgroundColor="Accent8" class="sapUiSmallMarginEnd" />
+                        <Title text="BİK Satış Siparişi Oluşturma" level="H2" class="sapUiNoMargin" />
+                    </HBox>
+                    <HBox alignItems="Center">
+                        <Text text="Adım 3: Sipariş Oluşturma" class="stepBadge" />
+                    </HBox>
+                </HBox>
+
+                <!-- Order Processing Table Card -->
+                <Panel expandable="false" class="modernCard sapUiSmallMarginBottom">
+                    <headerToolbar>
+                        <OverflowToolbar height="3.5rem">
+                            <core:Icon src="sap-icon://cart" class="cardHeaderIcon" />
+                            <Title text="Siparişe Dönüştürülecek Kayıtlar" level="H4" />
+                            <Text text="{orderModel>/count} Kayıt" class="sapUiSmallMarginBegin customCountBadge" />
+                            
+                            <ToolbarSpacer />
+                            
+                            <SearchField 
+                                id="orderSearchField"
+                                width="300px" 
+                                liveChange=".onSearchOrder" />
+                        </OverflowToolbar>
+                    </headerToolbar>
+
+                    <!-- Table -->
+                    <ScrollContainer horizontal="true" vertical="false" width="100%">
+                        <Table 
+                            id="orderTable" 
+                            items="{path: 'orderModel>/items'}" 
+                            mode="None"
+                            growing="true" 
+                            growingThreshold="50"
+                            growingScrollToLoad="true"
+                            class="previewTable"
+                            alternateRowColors="true"
+                            sticky="ColumnHeaders">
+                            
+                            <columns>
+                                <Column width="50px" hAlign="Center"><Text text="#" /></Column>
+                                <Column width="110px"><Text text="İlan No" /></Column>
+                                <Column width="180px"><Text text="İlan Veren Müşteri" /></Column>
+                                <Column width="100px"><Text text="Matlup Tipi" /></Column>
+                                <Column width="110px"><Text text="Matlup No" /></Column>
+                                <Column width="100px"><Text text="Matlup Tarihi" /></Column>
+                                <Column width="100px"><Text text="Yayın Tarihi" /></Column>
+                                <Column width="70px"><Text text="Ebat" /></Column>
+                                <Column width="120px" hAlign="End"><Text text="Tutar" /></Column>
+                                <Column width="90px" hAlign="End"><Text text="KDV" /></Column>
+                                <Column width="90px" hAlign="End"><Text text="Tevkifat" /></Column>
+                                <Column width="130px" hAlign="End"><Text text="Satıcı Fatura Tutarı" /></Column>
+                            </columns>
+                            
+                            <items>
+                                <ColumnListItem vAlign="Middle">
+                                    <cells>
+                                        <Text text="{orderModel>Index}" />
+                                        <ObjectIdentifier title="{orderModel>IHREZ}" />
+                                        <Text text="{orderModel>KDMAT}" />
+                                        <Text text="{orderModel>MATLUP_TIPI}" />
+                                        <Text text="{orderModel>MATLUP_NO}" />
+                                        <Text text="{orderModel>MATLUP_TARIHI}" />
+                                        <Text text="{orderModel>YAYINTARIHI}" />
+                                        <Text text="{orderModel>KWMENG}" />
+                                        <ObjectNumber number="{orderModel>TUTAR}" unit="{orderModel>WAERK}" state="Success" emphasized="true" />
+                                        <Text text="{orderModel>KDV}" />
+                                        <Text text="{orderModel>TEVKIFAT}" />
+                                        <Text text="{orderModel>SATICIFATURATUTARI}" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </ScrollContainer>
+                </Panel>
+            </VBox>
+        </content>
+
+        <!-- Footer Action Toolbar -->
+        <footer>
+            <OverflowToolbar>
+                <Button 
+                    text="Geri Dön" 
+                    icon="sap-icon://nav-back" 
+                    press=".onNavBack" />
+                <ToolbarSpacer />
+                
+                <Button 
+                    id="btnCreateOrder" 
+                    text="Sipariş Oluştur" 
+                    type="Emphasized" 
+                    icon="sap-icon://sales-order" 
+                    press=".onCreateOrderPress" />
+            </OverflowToolbar>
+        </footer>
+    </Page>
+</mvc:View>

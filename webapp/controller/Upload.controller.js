@@ -342,12 +342,17 @@ sap.ui.define([
                     oListBinding.resetChanges();
                     MessageBox.error("Veriler kaydedilirken bir hata oluştu. Lütfen verilerinizi ve yetkilerinizi kontrol ediniz.");
                 } else {
-                    MessageBox.success(aPayload.length + " adet BİK kaydı başarıyla sisteme aktarıldı.", {
-                        title: "İşlem Başarılı",
-                        onClose: () => {
-                            this.onClearPreview();
-                        }
-                    });
+                    // Global appModel'e yüklenen satırları aktar
+                    const oAppModel = this.getOwnerComponent().getModel("appModel");
+                    if (oAppModel) {
+                        oAppModel.setProperty("/orderPayload", aPayload);
+                    }
+
+                    MessageToast.show(aPayload.length + " adet kayıt sisteme aktarıldı, Sipariş ekranına yönlendiriliyorsunuz...");
+
+                    // Adım 3: Sipariş Oluşturma sayfasına yönlendir
+                    const oRouter = this.getOwnerComponent().getRouter();
+                    oRouter.navTo("RouteOrder");
                 }
             } catch (err) {
                 BusyIndicator.hide();

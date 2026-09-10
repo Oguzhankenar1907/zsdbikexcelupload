@@ -1,0 +1,43 @@
+<mvc:View
+    controllerName="com.demiroren.golive.zsdbikexcelupload.controller.Upload"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.ui.layout.form"
+    xmlns:u="sap.ui.unified">
+    
+    <!-- showNavButton="true" ile kullanıcının seçim ekranına geri dönebilmesini sağlıyoruz -->
+    <Page title="BIK Excel Upload" showNavButton="true" navButtonPress=".onNavBack">
+        <content>
+            <Panel class="sapUiResponsiveMargin" expandable="false">
+                <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanXL="2" labelSpanL="3" labelSpanM="4" labelSpanS="12">
+                    <f:content>
+                        <Label text="Dosyanın adı" />
+                        <u:FileUploader id="fileUploader" 
+                                        width="100%" 
+                                        buttonText="" 
+                                        icon="sap-icon://attachment"
+                                        fileType="xlsx,xls"
+                                        placeholder="Lütfen dosya seçiniz..." />
+                    </f:content>
+                </f:SimpleForm>
+            </Panel>
+            
+            <HBox justifyContent="End" class="sapUiResponsiveMargin">
+                <Button id="btnDownloadTemplate" 
+                        text="Şablon İndir" 
+                        type="Transparent" 
+                        icon="sap-icon://excel-attachment" 
+                        press=".onDownloadTemplatePress" 
+                        class="sapUiSmallMarginEnd" />
+                        
+                <Button id="btnUpload" 
+                        text="Yükle" 
+                        type="Emphasized" 
+                        icon="sap-icon://upload" 
+                        press=".onUploadPress" 
+                        width="100px" />
+            </HBox>
+        </content>
+    </Page>
+</mvc:View>

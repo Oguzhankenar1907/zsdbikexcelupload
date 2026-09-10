@@ -1,0 +1,42 @@
+<mvc:View
+    controllerName="com.demiroren.golive.zsdbikexcelupload.controller.Main"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.ui.layout.form">
+    
+    <Page title="BIK Excel Upload" showNavButton="false">
+        <content>
+            <!-- 1. Grup: Şirket Kodu -->
+            <Panel headerText="Şirket Kodu" expandable="false" class="sapUiResponsiveMargin">
+                <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanXL="2" labelSpanL="3" labelSpanM="4" labelSpanS="12">
+                    <f:content>
+                        <Label text="Şirket kodu" required="true" />
+                        <Input id="inpBukrs" showValueHelp="true" valueHelpRequest=".onValueHelpRequest($event, 'Bukrs')" width="200px" />
+                    </f:content>
+                </f:SimpleForm>
+            </Panel>
+
+            <!-- 2. Grup: Organizasyon Verileri -->
+            <Panel headerText="Organizasyon Verileri" expandable="false" class="sapUiResponsiveMargin">
+                <f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanXL="2" labelSpanL="3" labelSpanM="4" labelSpanS="12">
+                    <f:content>
+                        <Label text="Satış organizasyonu" required="true" />
+                        <Input id="inpVkorg" showValueHelp="true" valueHelpRequest=".onValueHelpRequest($event, 'Vkorg')" width="200px" />
+
+                        <Label text="Dağıtım kanalı" />
+                        <Input id="inpVtweg" showValueHelp="true" valueHelpRequest=".onValueHelpRequest($event, 'Vtweg')" width="200px" />
+
+                        <Label text="Bölüm" />
+                        <Input id="inpSpart" showValueHelp="true" valueHelpRequest=".onValueHelpRequest($event, 'Spart')" width="200px" />
+                    </f:content>
+                </f:SimpleForm>
+            </Panel>
+
+            <!-- Git Butonu -->
+            <HBox justifyContent="End" class="sapUiResponsiveMargin">
+                <Button text="Git" type="Emphasized" press=".onGoPress" width="100px" />
+            </HBox>
+        </content>
+    </Page>
+</mvc:View>

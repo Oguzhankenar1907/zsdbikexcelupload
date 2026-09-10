@@ -388,7 +388,7 @@ sap.ui.define([
                 const oModel = this.getView().getModel();
                 const sGroupId = "excelUploadGroup_" + Date.now();
 
-                const oListBinding = oModel.bindList("/ZSD_BIK_EXCEL_UP_DD", null, null, null, {
+                const oListBinding = oModel.bindList("/ZR_SDT_EXCEL_UPLOAD", null, null, null, {
                     $$updateGroupId: sGroupId
                 });
 

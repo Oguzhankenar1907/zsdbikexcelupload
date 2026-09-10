@@ -101,28 +101,184 @@ sap.ui.define([
                 }
             );
         },
-
-        // Sipariş Oluşturma Mantığı & OData / Backend Entegrasyonu
-        _executeOrderCreation: async function (aItems) {
+_executeOrderCreation: async function (aItems) {
             BusyIndicator.show(0);
 
             try {
-                // Backend RAP Action / OData çağrısı hazır olduğunda burası çalışacaktır.
-                // Simülasyon gecikmesi:
-                await new Promise((resolve) => setTimeout(resolve, 1000));
+                // Global App Model'den giriş ekranı seçimlerini alıyoruz
+                const oAppModel = this.getOwnerComponent().getModel("appModel");
+                const oSelectedOrg = (oAppModel && oAppModel.getProperty("/selectedOrg")) || {};
+                
+                // Seçimlerden gelen "11 - İNTERNET" gibi verilerin sadece kod kısımlarını (11) alıyoruz
+                const sSalesOrg = (oSelectedOrg.vkorg || "").split("-")[0].trim(); 
+                const sDistChannel = (oSelectedOrg.vtweg || "").split("-")[0].trim(); 
+                const sDivision = (oSelectedOrg.spart || "").split("-")[0].trim(); 
+                const sPlant = (oSelectedOrg.bukrs || "").split("-")[0].trim(); 
 
+                if (!sSalesOrg || !sDistChannel || !sDivision || !sPlant) {
+                    BusyIndicator.hide();
+                    MessageBox.error("Organizasyon verileri eksik. Lütfen giriş ekranına dönüp eksiksiz seçim yapınız.");
+                    return;
+                }
+
+                // 1. ADIM: Verileri Gruplama
+                const mOrders = {};
+                aItems.forEach((item) => {
+                    const sKey = `${item.MATLUP_TIPI}_${item.MATLUP_NO}_${item.MATLUP_TARIHI}_${item.KUNNR || "3000000"}`;
+                    if (!mOrders[sKey]) { mOrders[sKey] = []; }
+                    mOrders[sKey].push(item);
+                });
+
+                // API BİLGİLERİ VE KİMLİK DOĞRULAMA (Basic Auth)
+                const sBaseUrl = "https://my440393-api.s4hana.cloud.sap/sap/opu/odata/sap/API_SALES_ORDER_SRV";
+                const sUsername = "SERVICE_INTEGRATION";
+                const sPassword = "7abe26adcc2bbe1759c2f661445d934c2e75dac3492b8431251fcb9ff760478f";
+                const sAuthToken = "Basic " + btoa(sUsername + ":" + sPassword);
+
+                // 2. ADIM: GET ile CSRF Token Alma
+                const oTokenResponse = await fetch(sBaseUrl, {
+                    method: "GET",
+                    headers: {
+                        "Authorization": sAuthToken,
+                        "x-csrf-token": "fetch"
+                    }
+                });
+
+                if (!oTokenResponse.ok) {
+                    throw new Error("CSRF Token alınamadı! HTTP Durumu: " + oTokenResponse.status);
+                }
+
+                const sCsrfToken = oTokenResponse.headers.get("x-csrf-token");
+                const aOrderPromises = [];
+
+                // 3. ADIM: Her Grup İçin Payload Oluşturma ve POST İsteği Atma
+                Object.keys(mOrders).forEach((sGroupKey) => {
+                    const aGroupItems = mOrders[sGroupKey];
+                    const oHeaderItem = aGroupItems[0]; 
+
+                    let sSalesOrderType = "";
+                    let sAddCustomerGroup3 = "";
+
+                    switch (oHeaderItem.MATLUP_TIPI) {
+                        case "İhale":
+                        case "Resmi":
+                            sSalesOrderType = "ZG09";
+                            sAddCustomerGroup3 = oHeaderItem.MATLUP_TIPI === "İhale" ? "Z02" : "Z01";
+                            break;
+                        default:
+                            sSalesOrderType = "ZG08";
+                            sAddCustomerGroup3 = "Z00";
+                    }
+
+                    const formatToISO = (sDate) => {
+                        if (!sDate) return null;
+                        const aParts = sDate.split(".");
+                        if (aParts.length === 3) {
+                            return `${aParts[2]}-${aParts[1]}-${aParts[0]}T00:00:00`;
+                        }
+                        return sDate;
+                    };
+
+                    const oPayload = {
+                        SalesOrder: "",
+                        SalesOrderType: sSalesOrderType,
+                        SalesOrganization: sSalesOrg,          
+                        DistributionChannel: sDistChannel,     
+                        OrganizationDivision: sDivision,       
+                        SoldToParty: oHeaderItem.KUNNR || "3000000",
+                        SalesOrderDate: formatToISO(oHeaderItem.MATLUP_TARIHI),
+                        TransactionCurrency: oHeaderItem.WAERK || "TRY",
+                        PurchaseOrderByCustomer: oHeaderItem.MATLUP_NO,
+                        CustomerPurchaseOrderDate: formatToISO(oHeaderItem.MATLUP_TARIHI),
+                        AdditionalCustomerGroup3: sAddCustomerGroup3,
+                        AdditionalCustomerGroup2: "Z07", 
+                        BillingDocumentDate: formatToISO(oHeaderItem.YAYINTARIHI),
+                        to_Item: { results: [] },
+                        to_Partner: {
+                            results: [
+                                { PartnerFunction: "SP", Customer: oHeaderItem.KUNNR || "3000000" },
+                                { PartnerFunction: "BP", Customer: oHeaderItem.KUNNR || "3000000" },
+                                { PartnerFunction: "PY", Customer: oHeaderItem.KUNNR || "3000000" }
+                            ]
+                        }
+                    };
+
+                    aGroupItems.forEach((oItem, iIndex) => {
+                        const sItemPos = String((iIndex + 1) * 10); 
+                        const oItemPayload = {
+                            SalesOrderItem: sItemPos,
+                            Material: "KURUM_ILAN", 
+                            SalesOrderItemText: "www.Posta.Com.tr WWW.POSTA.COM.TR", 
+                            MaterialByCustomer: oItem.KDMAT, 
+                            PurchaseOrderByShipToParty: oItem.IHREZ, 
+                            RequestedQuantity: oItem.KWMENG ? String(parseFloat(oItem.KWMENG)) : "0", 
+                            RequestedQuantityUnit: "PC",
+                            ProductionPlant: sPlant,             
+                            ProfitCenter: "TEST",
+                            ProductTaxClassification1: "3",
+                            to_PricingElement: { results: [] }
+                        };
+
+                        const addCond = (sType, sVal) => {
+                            if (sVal && parseFloat(sVal) > 0) {
+                                oItemPayload.to_PricingElement.results.push({
+                                    SalesOrderItem: sItemPos,
+                                    ConditionType: sType,
+                                    ConditionRateValue: String(parseFloat(sVal))
+                                });
+                            }
+                        };
+
+                        addCond("ZB00", oItem.ZB00); 
+                        addCond("ZBIL", oItem.ZBIL); 
+                        addCond("ZBKO", oItem.ZBKO); 
+                        addCond("ZBKT", oItem.ZBKT); 
+                        addCond("ZBFM", oItem.ZBFM); 
+                        
+                        oPayload.to_Item.results.push(oItemPayload);
+                    });
+
+                    console.log("----- GÖNDERİLECEK TEMİZ PAYLOAD -----", oPayload);
+
+                    // FETCH İLE POST İŞLEMİ (Aldığımız CSRF Token ile)
+                    const pCreate = fetch(sBaseUrl + "/A_SalesOrder", {
+                        method: "POST",
+                        headers: {
+                            "Authorization": sAuthToken,
+                            "x-csrf-token": sCsrfToken,
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify(oPayload)
+                    }).then(async (response) => {
+                        if (!response.ok) {
+                            const errorText = await response.text();
+                            throw new Error(errorText);
+                        }
+                        return response.json();
+                    });
+
+                    aOrderPromises.push(pCreate);
+                });
+
+                // 4. ADIM: Tüm İşlemleri Bekleme
+                const aResults = await Promise.allSettled(aOrderPromises);
                 BusyIndicator.hide();
 
-                MessageBox.success(
-                    aItems.length + " adet kayıt için SD Satış Siparişi başarıyla oluşturuldu.",
-                    {
-                        title: "İşlem Başarılı"
-                    }
-                );
+                const iSuccessCount = aResults.filter(r => r.status === "fulfilled").length;
+                const iErrorCount = aResults.filter(r => r.status === "rejected").length;
+
+                if (iErrorCount === 0) {
+                    MessageBox.success(`${iSuccessCount} adet Sipariş başarıyla oluşturuldu.`);
+                } else {
+                    // Hataları konsola yazdır
+                    aResults.filter(r => r.status === "rejected").forEach(err => console.error(err.reason));
+                    MessageBox.warning(`${iSuccessCount} başarılı, ${iErrorCount} hatalı sipariş. Konsolu kontrol edin.`);
+                }
 
             } catch (err) {
                 BusyIndicator.hide();
-                MessageBox.error("Sipariş oluşturulurken bir hata meydana geldi: " + (err.message || err));
+                MessageBox.error("Hata: " + (err.message || err));
             }
         }
     });

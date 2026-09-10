@@ -57,7 +57,7 @@
     <edmx:DataServices>
         <Schema Namespace="com.sap.gateway.srvd.zsd_bik_ecxel_upload.v0001" Alias="SAP__self">
             <Annotation Term="SAP__core.SchemaVersion" String="1.0.0"/>
-            <EntityType Name="ZSD_BIK_EXCEL_UP_DDType">
+            <EntityType Name="ZR_SDT_EXCEL_UPLOADType">
                 <Key>
                     <PropertyRef Name="UNIQUE_ID"/>
                 </Key>
@@ -100,19 +100,19 @@
                 <Property Name="longtextUrl" Type="Edm.String"/>
             </ComplexType>
             <EntityContainer Name="Container">
-                <EntitySet Name="ZSD_BIK_EXCEL_UP_DD" EntityType="com.sap.gateway.srvd.zsd_bik_ecxel_upload.v0001.ZSD_BIK_EXCEL_UP_DDType"/>
+                <EntitySet Name="ZR_SDT_EXCEL_UPLOAD" EntityType="com.sap.gateway.srvd.zsd_bik_ecxel_upload.v0001.ZR_SDT_EXCEL_UPLOADType"/>
             </EntityContainer>
-            <Annotations Target="SAP__self.ZSD_BIK_EXCEL_UP_DDType/UNIQUE_ID">
+            <Annotations Target="SAP__self.ZR_SDT_EXCEL_UPLOADType/UNIQUE_ID">
                 <Annotation Term="SAP__core.Computed"/>
                 <Annotation Term="SAP__common.Label" String="UUID"/>
                 <Annotation Term="SAP__common.QuickInfo" String="16 Byte UUID in 16 Bytes (Raw Format)"/>
             </Annotations>
-            <Annotations Target="SAP__self.ZSD_BIK_EXCEL_UP_DDType/__EntityControl">
+            <Annotations Target="SAP__self.ZR_SDT_EXCEL_UPLOADType/__EntityControl">
                 <Annotation Term="SAP__core.Computed"/>
                 <Annotation Term="SAP__UI.HiddenFilter"/>
                 <Annotation Term="SAP__UI.Hidden"/>
             </Annotations>
-            <Annotations Target="SAP__self.ZSD_BIK_EXCEL_UP_DDType">
+            <Annotations Target="SAP__self.ZR_SDT_EXCEL_UPLOADType">
                 <Annotation Term="SAP__common.Label" String="BIK Excel Upload"/>
                 <Annotation Term="SAP__UI.HeaderInfo">
                     <Record>
@@ -214,7 +214,7 @@
                 </Annotation>
                 <Annotation Term="SAP__common.Messages" Path="SAP__Messages"/>
             </Annotations>
-            <Annotations Target="SAP__self.Container/ZSD_BIK_EXCEL_UP_DD">
+            <Annotations Target="SAP__self.Container/ZR_SDT_EXCEL_UPLOAD">
                 <Annotation Term="SAP__capabilities.SearchRestrictions">
                     <Record>
                         <PropertyValue Property="Searchable" Bool="false"/>

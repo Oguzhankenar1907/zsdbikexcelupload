@@ -7,11 +7,6 @@
     xmlns:l="sap.ui.layout">
     
     <Page title="Demirören Medya - BİK Excel Yükleme" showNavButton="false" class="sapUiResponsiveContentPadding">
-        
-        <!-- Header Hero Banner -->
-        <headerContent>
-            <Button icon="sap-icon://sys-help" tooltip="Yardım &amp; Bilgi" type="Transparent" press=".onHelpPress" />
-        </headerContent>
 
         <content>
             <VBox class="sapUiSmallMarginBottom">
@@ -19,28 +14,17 @@
                 <HBox alignItems="Center" justifyContent="SpaceBetween" class="heroHeaderCard sapUiSmallMarginBottom">
                     <HBox alignItems="Center">
                         <Avatar src="sap-icon://org-chart" displaySize="M" displayShape="Circle" backgroundColor="Accent8" class="sapUiSmallMarginEnd" />
-                        <VBox>
-                            <Title text="BİK Excel Veri Yükleme Portalı" level="H2" class="sapUiNoMargin" />
-                            <Text text="Basın İlan Kurumu Satış Verileri Entegrasyonu ve Aktarımı" class="heroHeaderSubtitle" />
-                        </VBox>
+                        <Title text="BİK Excel Veri Yükleme Portalı" level="H2" class="sapUiNoMargin" />
                     </HBox>
                     <HBox alignItems="Center">
                         <Text text="Adım 1: Organizasyon Seçimi" class="stepBadge" />
                     </HBox>
                 </HBox>
 
-                <!-- Information Strip -->
-                <MessageStrip
-                    text="Lütfen işlem yapmak istediğiniz Şirket Kodu ve Satış Organizasyonunu seçiniz. Zorunlu alanları doldurduktan sonra Excel Yükleme adımına geçebilirsiniz."
-                    type="Information"
-                    showIcon="true"
-                    showCloseButton="false"
-                    class="sapUiSmallMarginBottom" />
-
                 <!-- Form Grid -->
                 <l:Grid defaultSpan="XL6 L6 M12 S12" class="sapUiNoContentPadding">
                     <!-- 1. Grup: Şirket Kodu -->
-                    <Panel headerText="1. Şirket Kodu Seçimi" expandable="false" class="modernCard sapUiTinyMargin">
+                    <Panel expandable="false" class="modernCard sapUiTinyMargin">
                         <headerToolbar>
                             <OverflowToolbar height="3rem">
                                 <core:Icon src="sap-icon://building" class="cardHeaderIcon" />
@@ -68,7 +52,6 @@
                                     id="inpBukrs" 
                                     showValueHelp="true" 
                                     valueHelpRequest=".onValueHelpRequest($event, 'Bukrs')" 
-                                    placeholder="Şirket kodu seçiniz (F4)..."
                                     liveChange=".onInputChange"
                                     showClearIcon="true" />
                             </f:content>
@@ -76,7 +59,7 @@
                     </Panel>
 
                     <!-- 2. Grup: Organizasyon Verileri -->
-                    <Panel headerText="2. Organizasyon Verileri" expandable="false" class="modernCard sapUiTinyMargin">
+                    <Panel expandable="false" class="modernCard sapUiTinyMargin">
                         <headerToolbar>
                             <OverflowToolbar height="3rem">
                                 <core:Icon src="sap-icon://tree" class="cardHeaderIcon" />
@@ -104,7 +87,6 @@
                                     id="inpVkorg" 
                                     showValueHelp="true" 
                                     valueHelpRequest=".onValueHelpRequest($event, 'Vkorg')" 
-                                    placeholder="Satış organizasyonu seçiniz (F4)..."
                                     liveChange=".onInputChange"
                                     showClearIcon="true" />
 
@@ -113,7 +95,6 @@
                                     id="inpVtweg" 
                                     showValueHelp="true" 
                                     valueHelpRequest=".onValueHelpRequest($event, 'Vtweg')" 
-                                    placeholder="Dağıtım kanalı seçiniz (Opsiyonel)..."
                                     showClearIcon="true" />
 
                                 <Label text="Bölüm" />
@@ -121,7 +102,6 @@
                                     id="inpSpart" 
                                     showValueHelp="true" 
                                     valueHelpRequest=".onValueHelpRequest($event, 'Spart')" 
-                                    placeholder="Bölüm seçiniz (Opsiyonel)..."
                                     showClearIcon="true" />
                             </f:content>
                         </f:SimpleForm>
@@ -133,11 +113,6 @@
         <!-- Modern Footer Toolbar -->
         <footer>
             <OverflowToolbar>
-                <Button 
-                    text="Formu Temizle" 
-                    icon="sap-icon://refresh" 
-                    type="Transparent" 
-                    press=".onResetPress" />
                 <ToolbarSpacer />
                 <Button 
                     id="btnGo" 

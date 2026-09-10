@@ -12,15 +12,6 @@
         navButtonPress=".onNavBack"
         class="sapUiResponsiveContentPadding">
         
-        <!-- Header Actions: Şablon İndir -->
-        <headerContent>
-            <Button 
-                icon="sap-icon://excel-attachment" 
-                text="Şablon İndir" 
-                type="Transparent" 
-                press=".onDownloadTemplatePress" 
-                tooltip="Standart Excel Şablonunu İndir" />
-        </headerContent>
 
         <content>
             <VBox class="sapUiSmallMarginBottom">
@@ -29,10 +20,7 @@
                 <HBox alignItems="Center" justifyContent="SpaceBetween" class="heroHeaderCard sapUiSmallMarginBottom">
                     <HBox alignItems="Center">
                         <Avatar src="sap-icon://excel-attachment" displaySize="M" displayShape="Circle" backgroundColor="Accent8" class="sapUiSmallMarginEnd" />
-                        <VBox>
-                            <Title text="BİK Excel Dosyası Yükleme" level="H2" class="sapUiNoMargin" />
-                            <Text text="Excel dosyanızı seçerek yükleme öncesi kayıtları kontrol edebilir ve sisteme aktarabilirsiniz." class="heroHeaderSubtitle" />
-                        </VBox>
+                        <Title text="BİK Excel Dosyası Yükleme" level="H2" class="sapUiNoMargin" />
                     </HBox>
                     <HBox alignItems="Center">
                         <Text text="Adım 2: Dosya Yükleme &amp; Önizleme" class="stepBadge" />
@@ -59,7 +47,6 @@
                             mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                             change=".onFileChange"
                             typeMissmatch=".onFileTypeMismatch"
-                            placeholder="Lütfen yüklemek istediğiniz Excel dosyasını seçiniz..."
                             class="sapUiSmallMarginBottom" />
                         
                         <HBox justifyContent="SpaceBetween" alignItems="Center">

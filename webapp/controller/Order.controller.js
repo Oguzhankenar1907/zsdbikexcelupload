@@ -10,7 +10,7 @@ sap.ui.define([
     "use strict";
 
     return Controller.extend("com.demiroren.golive.zsdbikexcelupload.controller.Order", {
-        
+
         onInit: function () {
             const oOrderModel = new JSONModel({
                 items: [],
@@ -101,7 +101,7 @@ sap.ui.define([
                 }
             );
         },
-_executeOrderCreation: async function (aItems) {
+        _executeOrderCreation: async function (aItems) {
             BusyIndicator.show(0);
 
             try {
@@ -121,10 +121,45 @@ _executeOrderCreation: async function (aItems) {
                     return;
                 }
 
+                // =========================================================================
+                // ADIM 0: BAKIM TABLOLARINDAN DİNAMİK VERİ ÇEKİMİ (MÜŞTERİ & MALZEME)
+                // =========================================================================
+                const oDefaultModel = this.getView().getModel(); 
+                let sDynamicMusteriNo = ""; 
+                let sDynamicMalzeme = ""; 
+
+                try {
+                    // TABLO ADI ORİJİNAL, ALAN ADI: Kunnr
+                    const oMusteriBind = oDefaultModel.bindList("/ZC_SDT_BIK_MUSTER"); 
+                    const aMusteriCtx = await oMusteriBind.requestContexts(0, 1);
+                    if (aMusteriCtx && aMusteriCtx.length > 0) {
+                        sDynamicMusteriNo = aMusteriCtx[0].getProperty("Kunnr"); // <-- Sadece baş harfi büyük
+                    }
+
+                    // TABLO ADI ORİJİNAL, FİLTRE VE ALAN ADI: Bukrs, Matnr
+                    const oMalzemeBind = oDefaultModel.bindList("/ZC_SDT_BIK_MALZEM", null, null, [ 
+                        new Filter("Bukrs", FilterOperator.EQ, sPlant) // <-- Sadece baş harfi büyük
+                    ]);
+                    const aMalzemeCtx = await oMalzemeBind.requestContexts(0, 1);
+                    if (aMalzemeCtx && aMalzemeCtx.length > 0) {
+                        sDynamicMalzeme = aMalzemeCtx[0].getProperty("Matnr"); // <-- Sadece baş harfi büyük
+                    }
+                } catch (e) {
+                    console.error("Bakım tabloları okunamadı:", e);
+                }
+
+                if (!sDynamicMusteriNo || !sDynamicMalzeme) {
+                    BusyIndicator.hide();
+                    MessageBox.error(`Bakım tablolarında Müşteri veya Şirket Koduna (${sPlant}) ait Malzeme tanımı bulunamadı!`);
+                    return; 
+                }
+                // =========================================================================
+
                 // 1. ADIM: Verileri Gruplama
                 const mOrders = {};
                 aItems.forEach((item) => {
-                    const sKey = `${item.MATLUP_TIPI}_${item.MATLUP_NO}_${item.MATLUP_TARIHI}_${item.KUNNR || "3000000"}`;
+                    // Gruplama için müşteri numarasını dinamik değerden alıyoruz
+                    const sKey = `${item.MATLUP_TIPI}_${item.MATLUP_NO}_${item.MATLUP_TARIHI}_${sDynamicMusteriNo}`;
                     if (!mOrders[sKey]) { mOrders[sKey] = []; }
                     mOrders[sKey].push(item);
                 });
@@ -185,7 +220,7 @@ _executeOrderCreation: async function (aItems) {
                         SalesOrganization: sSalesOrg,          
                         DistributionChannel: sDistChannel,     
                         OrganizationDivision: sDivision,       
-                        SoldToParty: oHeaderItem.KUNNR || "3000000",
+                        SoldToParty: sDynamicMusteriNo, // Dinamik Müşteri
                         SalesOrderDate: formatToISO(oHeaderItem.MATLUP_TARIHI),
                         TransactionCurrency: oHeaderItem.WAERK || "TRY",
                         PurchaseOrderByCustomer: oHeaderItem.MATLUP_NO,
@@ -196,9 +231,9 @@ _executeOrderCreation: async function (aItems) {
                         to_Item: { results: [] },
                         to_Partner: {
                             results: [
-                                { PartnerFunction: "SP", Customer: oHeaderItem.KUNNR || "3000000" },
-                                { PartnerFunction: "BP", Customer: oHeaderItem.KUNNR || "3000000" },
-                                { PartnerFunction: "PY", Customer: oHeaderItem.KUNNR || "3000000" }
+                                { PartnerFunction: "SP", Customer: sDynamicMusteriNo }, // Dinamik Müşteri
+                                { PartnerFunction: "BP", Customer: sDynamicMusteriNo }, // Dinamik Müşteri
+                                { PartnerFunction: "PY", Customer: sDynamicMusteriNo }  // Dinamik Müşteri
                             ]
                         }
                     };
@@ -207,35 +242,38 @@ _executeOrderCreation: async function (aItems) {
                         const sItemPos = String((iIndex + 1) * 10); 
                         const oItemPayload = {
                             SalesOrderItem: sItemPos,
-                            Material: "KURUM_ILAN", 
+                            Material: sDynamicMalzeme, 
                             SalesOrderItemText: "www.Posta.Com.tr WWW.POSTA.COM.TR", 
                             MaterialByCustomer: oItem.KDMAT, 
                             PurchaseOrderByShipToParty: oItem.IHREZ, 
                             RequestedQuantity: oItem.KWMENG ? String(parseFloat(oItem.KWMENG)) : "0", 
-                            RequestedQuantityUnit: "ADT",
-                            ProductionPlant: sPlant,
-                            //düzeltilecek             
-                            // ProfitCenter: "TEST",
+                            RequestedQuantityUnit: "ADT", 
+                            ProductionPlant: sPlant,             
+                            ProfitCenter: "TEST", 
                             ProductTaxClassification1: "3",
                             to_PricingElement: { results: [] }
                         };
 
+                        
                         const addCond = (sType, sVal) => {
                             if (sVal && parseFloat(sVal) > 0) {
                                 oItemPayload.to_PricingElement.results.push({
                                     SalesOrderItem: sItemPos,
-                                    //düzeltilecek
-                                    ConditionType: "ZFYT",
+                                    ConditionType: sType,
                                     ConditionRateValue: String(parseFloat(sVal))
                                 });
                             }
                         };
 
-                        addCond("ZB00", oItem.ZB00); 
-                        addCond("ZBIL", oItem.ZBIL); 
-                        addCond("ZBKO", oItem.ZBKO); 
-                        addCond("ZBKT", oItem.ZBKT); 
-                        addCond("ZBFM", oItem.ZBFM); 
+                        
+                        addCond("ZB00", oItem.ZB00);  // Birim Fiyat
+                        addCond("ZBIL", oItem.ZBIL);  // İlan Bedeli
+                        addCond("ZBKO", oItem.ZBKO);  // Komisyon Oranı
+                        addCond("ZBKT", oItem.ZBKT);  // Komisyon Bedeli
+                        addCond("ZBFM", oItem.ZBFM);  // Satıcı Fatura Matrah
+                        // addCond("ZMWS", oItem.KDV);   // KDV
+                        addCond("ZTTR", oItem.TUTAR); // Tutar
+                        addCond("ZSFT", oItem.SATICIFATURATUTARI); // Satıcı Fatura Tutarı
                         
                         oPayload.to_Item.results.push(oItemPayload);
                     });
@@ -273,7 +311,6 @@ _executeOrderCreation: async function (aItems) {
                 if (iErrorCount === 0) {
                     MessageBox.success(`${iSuccessCount} adet Sipariş başarıyla oluşturuldu.`);
                 } else {
-                    // Hataları konsola yazdır
                     aResults.filter(r => r.status === "rejected").forEach(err => console.error(err.reason));
                     MessageBox.warning(`${iSuccessCount} başarılı, ${iErrorCount} hatalı sipariş. Konsolu kontrol edin.`);
                 }

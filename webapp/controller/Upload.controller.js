@@ -392,11 +392,15 @@ sap.ui.define([
                     $$updateGroupId: sGroupId
                 });
 
+                // YENİ EKLENEN KISIM: Oluşturulan bağlamları (context) tutacağımız dizi
+                const aCreatedContexts = [];
+
                 aPayload.forEach((oRowData) => {
-                    // Index alanını kopyadan çıkar
                     const oRecord = Object.assign({}, oRowData);
                     delete oRecord.Index;
-                    oListBinding.create(oRecord, true);
+                    // create metodu bize bir context döner, bunu diziye ekliyoruz
+                    const oContext = oListBinding.create(oRecord, true);
+                    aCreatedContexts.push(oContext);
                 });
 
                 // Batch isteğini gönder
@@ -407,7 +411,14 @@ sap.ui.define([
                     oListBinding.resetChanges();
                     MessageBox.error("Veriler kaydedilirken bir hata oluştu. Lütfen verilerinizi ve yetkilerinizi kontrol ediniz.");
                 } else {
-                    // Global appModel'e yüklenen satırları aktar
+                    
+                    // YENİ EKLENEN KISIM: SAP'nin arka planda ürettiği UNIQUE_ID ve ITEM_ID'leri alıp payload'a ekliyoruz
+                    aCreatedContexts.forEach((oContext, index) => {
+                        aPayload[index].UNIQUE_ID = oContext.getProperty("UNIQUE_ID");
+                        aPayload[index].ITEM_ID = oContext.getProperty("ITEM_ID");
+                    });
+
+                    // Global appModel'e artık ID'leri dolmuş satırları aktarıyoruz
                     const oAppModel = this.getOwnerComponent().getModel("appModel");
                     if (oAppModel) {
                         oAppModel.setProperty("/orderPayload", aPayload);

@@ -247,7 +247,7 @@ sap.ui.define([
                             MaterialByCustomer: oItem.KDMAT, 
                             PurchaseOrderByShipToParty: oItem.IHREZ, 
                             RequestedQuantity: oItem.KWMENG ? String(parseFloat(oItem.KWMENG)) : "0", 
-                            RequestedQuantityUnit: "ADT", 
+                            RequestedQuantityUnit: "PCE", 
                             ProductionPlant: sPlant,             
                             ProfitCenter: "TEST", 
                             ProductTaxClassification1: "3",
@@ -291,15 +291,90 @@ sap.ui.define([
                         },
                         body: JSON.stringify(oPayload)
                     }).then(async (response) => {
+                        
                         if (!response.ok) {
                             const errorText = await response.text();
-                            throw new Error(errorText);
+                            
+                            // 1. OData hatasını parse edip temiz mesajı alıyoruz
+                            let sErrorMessage = errorText;
+                            try {
+                                const oParsedError = JSON.parse(errorText);
+                                if (oParsedError.error && oParsedError.error.message && oParsedError.error.message.value) {
+                                    sErrorMessage = oParsedError.error.message.value;
+                                }
+                            } catch (e) {
+                                // JSON parse edilemezse ham metni kullan
+                            }
+
+                            // 2. Hata mesajını backend / Excel tablosuna yazdırıyoruz
+                            const oDefaultModel = this.getView().getModel();
+                            const sUpdateGroupId = "updateExcelErr_" + Date.now(); 
+                            
+                            const aUpdatePromises = aGroupItems.map((oExcelRow) => {
+                                if (oExcelRow.UNIQUE_ID && oExcelRow.ITEM_ID) {
+                                    const sPath = `/ZR_SDT_EXCEL_UPLOAD(UNIQUE_ID=${oExcelRow.UNIQUE_ID},ITEM_ID='${oExcelRow.ITEM_ID}')`;
+                                    const oContextBinding = oDefaultModel.bindContext(sPath, null, { $$updateGroupId: sUpdateGroupId });
+                                    
+                                    return oContextBinding.requestObject().then(() => {
+                                        const oBoundContext = oContextBinding.getBoundContext();
+                                        // Mesajı tabloya set et (çok uzunsa ilk 255 karakteri al ki backend patlamasın)
+                                        oBoundContext.setProperty("MESSAGE", sErrorMessage.substring(0, 255));
+                                    }).catch((e) => {
+                                        console.error("Hata satırı güncellenemedi:", sPath, e);
+                                    });
+                                }
+                                return Promise.resolve();
+                            });
+                            
+                            // 3. Batch isteğini gönder
+                            Promise.all(aUpdatePromises).then(() => {
+                                oDefaultModel.submitBatch(sUpdateGroupId).then(() => {
+                                    console.log("Excel tablosuna hata yazıldı:", sErrorMessage);
+                                });
+                            });
+
+                            // MessageBox'ın yakalaması için temizlenmiş hatayı fırlatıyoruz
+                            throw new Error(sErrorMessage);
                         }
-                        return response.json();
+                        
+                        // ==========================================================
+                        // BAŞARILI DURUM (Mevcut kodun)
+                        // ==========================================================
+                        const oResultData = await response.json();
+                        const sCreatedSalesOrder = oResultData.d && oResultData.d.SalesOrder ? oResultData.d.SalesOrder : "";
+                        
+                        if (sCreatedSalesOrder) {
+                            const oDefaultModel = this.getView().getModel();
+                            const sUpdateGroupId = "updateExcel_" + Date.now(); 
+                            
+                            const aUpdatePromises = aGroupItems.map((oExcelRow) => {
+                                if (oExcelRow.UNIQUE_ID && oExcelRow.ITEM_ID) {
+                                    const sPath = `/ZR_SDT_EXCEL_UPLOAD(UNIQUE_ID=${oExcelRow.UNIQUE_ID},ITEM_ID='${oExcelRow.ITEM_ID}')`;
+                                    const oContextBinding = oDefaultModel.bindContext(sPath, null, { $$updateGroupId: sUpdateGroupId });
+                                    
+                                    return oContextBinding.requestObject().then(() => {
+                                        const oBoundContext = oContextBinding.getBoundContext();
+                                        oBoundContext.setProperty("VBELN", sCreatedSalesOrder);
+                                        oBoundContext.setProperty("MESSAGE", "BAŞARILI");
+                                    }).catch((e) => {
+                                        console.error("Satır güncellenemedi:", sPath, e);
+                                    });
+                                }
+                                return Promise.resolve();
+                            });
+                            
+                            Promise.all(aUpdatePromises).then(() => {
+                                oDefaultModel.submitBatch(sUpdateGroupId).then(() => {
+                                    console.log("Excel tablosu güncellendi. VBELN:", sCreatedSalesOrder);
+                                });
+                            });
+                        }
+                        
+                        return oResultData;
                     });
 
                     aOrderPromises.push(pCreate);
-                });
+                }); // Döngü sonu
 
                 // 4. ADIM: Tüm İşlemleri Bekleme
                 const aResults = await Promise.allSettled(aOrderPromises);
@@ -319,6 +394,7 @@ sap.ui.define([
                 BusyIndicator.hide();
                 MessageBox.error("Hata: " + (err.message || err));
             }
-        }
+        },
+        
     });
 });

@@ -27,9 +27,18 @@ sap.ui.define([
                 fileName: ""
             });
             this.getView().setModel(oPreviewModel, "previewModel");
+
+            // Ekrana her gelindiğinde temiz sayfa açılmasını sağlama
+            const oRouter = this.getOwnerComponent().getRouter();
+            oRouter.getRoute("RouteUpload").attachPatternMatched(this._onRouteMatched, this);
+        },
+
+        _onRouteMatched: function () {
+            this.onClearPreview();
         },
 
         onNavBack: function () {
+            this.onClearPreview();
             const oHistory = History.getInstance();
             const sPreviousHash = oHistory.getPreviousHash();
 

@@ -50,7 +50,7 @@
                             class="sapUiSmallMarginBottom" />
                         
                         <HBox justifyContent="SpaceBetween" alignItems="Center">
-                            <Text text="Desteklenen Formatlar: .xlsx, .xls" class="sapUiTinyMarginTop" style="color: #64748b; font-size: 0.85rem;" />
+                            <Text text="Desteklenen Formatlar: .xlsx, .xls" class="sapUiTinyMarginTop textMuted" />
                             <ObjectStatus 
                                 text="{= ${previewModel>/count} > 0 ? ${previewModel>/count} + ' Kayıt Okundu' : 'Dosya Bekleniyor' }" 
                                 state="{= ${previewModel>/count} > 0 ? 'Success' : 'None' }"

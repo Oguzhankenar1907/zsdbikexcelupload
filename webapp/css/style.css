@@ -150,3 +150,8 @@ html, body, #app, .sapMApp, .sapMPage, .sapMPageEnableScrolling {
     border: 1px solid #e2e8f0;
     width: 100%;
 }
+
+.textMuted {
+    color: #64748b !important;
+    font-size: 0.85rem !important;
+}

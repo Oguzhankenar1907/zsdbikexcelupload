@@ -13,7 +13,7 @@ sap.ui.define([
     "use strict";
 
     return Controller.extend("com.demiroren.golive.zsdbikexcelupload.controller.Upload", {
-        
+
         onInit: function () {
             this._oSelectedFile = null;
             this._aParsedPayload = [];
@@ -51,6 +51,9 @@ sap.ui.define([
         },
 
         // Dosya türü uyuşmazlığı kontrolü
+
+
+
         onFileTypeMismatch: function (oEvent) {
             const sSupportedTypes = oEvent.getParameter("fileType") || "xlsx, xls";
             MessageBox.error("Desteklenmeyen dosya türü seçildi. Lütfen sadece (" + sSupportedTypes + ") uzantılı Excel dosyalarını seçiniz.");
@@ -180,24 +183,24 @@ sap.ui.define([
                         fTotalTutar += fTutar;
 
                         return {
-                            Index:              index + 1,
-                            MATLUP_TIPI:        String(row["Matlup Tipi"] || row.MatlupTipi || row.MATLUP_TIPI || "").trim(),
-                            MATLUP_NO:          String(row["Matlup No"] || row.MatlupNo || row.MATLUP_NO || "").trim(),
-                            MATLUP_TARIHI:      String(row["Matlup Tarihi"] || row.MatlupTarihi || row.MATLUP_TARIHI || "").trim(),
-                            IHREZ:              String(row["İlan No"] || row["Ilan No"] || row.IlanNo || row.ILAN_NO || row.IHREZ || "").trim(),
-                            KDMAT:              String(row["İlan Veren Müşteri"] || row["Ilan Veren Musteri"] || row.IlanVerenMusteri || row.MUSTERI_NO || row.KDMAT || "").trim(),
-                            IPTAL:              String(row["İptal?"] || row["Iptal?"] || row["İptal"] || row.Iptal || row.IPTAL || "").trim(),
-                            KWMENG:             String(row.Ebat || row.EBAT || row.KWMENG || "").trim(),
-                            ZB00:               String(row["Birim Fiyat"] || row.BirimFiyat || row.BIRIM_FIYAT || row.ZB00 || "").trim(),
-                            WAERK:              String(row["Pb."] || row.Pb || row["Para Birimi"] || row.PARA_BIRIMI || row.WAERK || "TRY").trim(),
-                            YAYINTARIHI:        String(row["Yayın Tarihi"] || row["Yayin Tarihi"] || row.YayinTarihi || row.YAYINTARIHI || "").trim(),
-                            ZBIL:               String(row["İlan Bedeli"] || row["Ilan Bedeli"] || row.IlanBedeli || row.ILAN_BEDELI || row.ZBIL || "").trim(),
-                            ZBKO:               String(row["Komisyon Oranı"] || row["Komisyon Orani"] || row.KomisyonOrani || row.KOMISYON_ORANI || row.ZBKO || "").trim(),
-                            ZBKT:               String(row["Komisyon Bedeli"] || row.KomisyonBedeli || row.KOMISYON_BEDELI || row.ZBKT || "").trim(),
-                            ZBFM:               sMatrah,
-                            KDV:                String(row.KDV || row.Kdv || "").trim(),
-                            TEVKIFAT:           String(row.Tevkifat || row.TEVKIFAT || "").trim(),
-                            TUTAR:              sTutar,
+                            Index: index + 1,
+                            MATLUP_TIPI: String(row["Matlup Tipi"] || row.MatlupTipi || row.MATLUP_TIPI || "").trim(),
+                            MATLUP_NO: String(row["Matlup No"] || row.MatlupNo || row.MATLUP_NO || "").trim(),
+                            MATLUP_TARIHI: String(row["Matlup Tarihi"] || row.MatlupTarihi || row.MATLUP_TARIHI || "").trim(),
+                            IHREZ: String(row["İlan No"] || row["Ilan No"] || row.IlanNo || row.ILAN_NO || row.IHREZ || "").trim(),
+                            KDMAT: String(row["İlan Veren Müşteri"] || row["Ilan Veren Musteri"] || row.IlanVerenMusteri || row.MUSTERI_NO || row.KDMAT || "").trim(),
+                            IPTAL: String(row["İptal?"] || row["Iptal?"] || row["İptal"] || row.Iptal || row.IPTAL || "").trim(),
+                            KWMENG: String(row.Ebat || row.EBAT || row.KWMENG || "").trim(),
+                            ZB00: String(row["Birim Fiyat"] || row.BirimFiyat || row.BIRIM_FIYAT || row.ZB00 || "").trim(),
+                            WAERK: String(row["Pb."] || row.Pb || row["Para Birimi"] || row.PARA_BIRIMI || row.WAERK || "TRY").trim(),
+                            YAYINTARIHI: String(row["Yayın Tarihi"] || row["Yayin Tarihi"] || row.YayinTarihi || row.YAYINTARIHI || "").trim(),
+                            ZBIL: String(row["İlan Bedeli"] || row["Ilan Bedeli"] || row.IlanBedeli || row.ILAN_BEDELI || row.ZBIL || "").trim(),
+                            ZBKO: String(row["Komisyon Oranı"] || row["Komisyon Orani"] || row.KomisyonOrani || row.KOMISYON_ORANI || row.ZBKO || "").trim(),
+                            ZBKT: String(row["Komisyon Bedeli"] || row.KomisyonBedeli || row.KOMISYON_BEDELI || row.ZBKT || "").trim(),
+                            ZBFM: sMatrah,
+                            KDV: String(row.KDV || row.Kdv || "").trim(),
+                            TEVKIFAT: String(row.Tevkifat || row.TEVKIFAT || "").trim(),
+                            TUTAR: sTutar,
                             SATICIFATURATUTARI: String(row["Satıcı Fatura Tutarı"] || row["Satici Fatura Tutari"] || row.SaticiFaturaTutari || row.SATICIFATURATUTARI || "").trim()
                         };
                     }).filter((item) => {
@@ -302,7 +305,7 @@ sap.ui.define([
          */
         onDownloadTemplatePress: function () {
             const aColumns = this._getTemplateColumns();
-            const aData = [{}]; 
+            const aData = [{}];
 
             const oSettings = {
                 workbook: {
@@ -320,7 +323,7 @@ sap.ui.define([
 
             try {
                 const oSpreadsheet = new Spreadsheet(oSettings);
-                
+
                 oSpreadsheet.build()
                     .then(function () {
                         MessageToast.show("Şablon başarıyla indirildi.");
@@ -420,7 +423,7 @@ sap.ui.define([
                     oListBinding.resetChanges();
                     MessageBox.error("Veriler kaydedilirken bir hata oluştu. Lütfen verilerinizi ve yetkilerinizi kontrol ediniz.");
                 } else {
-                    
+
                     // YENİ EKLENEN KISIM: SAP'nin arka planda ürettiği UNIQUE_ID ve ITEM_ID'leri alıp payload'a ekliyoruz
                     aCreatedContexts.forEach((oContext, index) => {
                         aPayload[index].UNIQUE_ID = oContext.getProperty("UNIQUE_ID");

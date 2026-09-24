@@ -168,6 +168,24 @@ sap.ui.define([
                         return;
                     }
 
+                    const parseNumericValue = (val) => {
+                        if (val === null || val === undefined || val === "") return 0;
+                        if (typeof val === "number") return isNaN(val) ? 0 : val;
+                        let sVal = String(val).trim();
+                        if (!sVal) return 0;
+                        if (sVal.indexOf(".") !== -1 && sVal.indexOf(",") !== -1) {
+                            if (sVal.lastIndexOf(".") < sVal.lastIndexOf(",")) {
+                                sVal = sVal.replace(/\./g, "").replace(",", ".");
+                            } else {
+                                sVal = sVal.replace(/,/g, "");
+                            }
+                        } else if (sVal.indexOf(",") !== -1) {
+                            sVal = sVal.replace(",", ".");
+                        }
+                        const num = parseFloat(sVal);
+                        return isNaN(num) ? 0 : num;
+                    };
+
                     let fTotalMatrah = 0;
                     let fTotalTutar = 0;
 
@@ -176,8 +194,8 @@ sap.ui.define([
                         const sMatrah = String(row["Satıcı Fatura Matrah"] || row.SaticiFaturaMatrah || row.SATICIFATURAMATRAH || row.ZBFM || "").trim();
                         const sTutar = String(row.Tutar || row.TUTAR || "").trim();
 
-                        const fMatrah = parseFloat(sMatrah.replace(/\./g, "").replace(",", ".")) || 0;
-                        const fTutar = parseFloat(sTutar.replace(/\./g, "").replace(",", ".")) || 0;
+                        const fMatrah = parseNumericValue(sMatrah);
+                        const fTutar = parseNumericValue(sTutar);
 
                         fTotalMatrah += fMatrah;
                         fTotalTutar += fTutar;

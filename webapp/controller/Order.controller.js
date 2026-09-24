@@ -14,7 +14,8 @@ sap.ui.define([
         onInit: function () {
             const oOrderModel = new JSONModel({
                 items: [],
-                count: 0
+                count: 0,
+                canCreateOrder: false
             });
             this.getView().setModel(oOrderModel, "orderModel");
 
@@ -35,6 +36,10 @@ sap.ui.define([
             const oOrderModel = this.getView().getModel("orderModel");
             oOrderModel.setProperty("/items", aOrderItems);
             oOrderModel.setProperty("/count", aOrderItems.length);
+            
+            // Eğer siparişler zaten oluşturulmuşsa veya liste boşsa buton pasif olsun
+            const bAlreadyCreated = aOrderItems.some(item => !!item.VBELN);
+            oOrderModel.setProperty("/canCreateOrder", aOrderItems.length > 0 && !bAlreadyCreated);
         },
 
         onNavBack: function () {
@@ -65,7 +70,9 @@ sap.ui.define([
                         new Filter("IHREZ", FilterOperator.Contains, sQuery),
                         new Filter("KDMAT", FilterOperator.Contains, sQuery),
                         new Filter("MATLUP_NO", FilterOperator.Contains, sQuery),
-                        new Filter("MATLUP_TIPI", FilterOperator.Contains, sQuery)
+                        new Filter("MATLUP_TIPI", FilterOperator.Contains, sQuery),
+                        new Filter("VBELN", FilterOperator.Contains, sQuery),
+                        new Filter("MESSAGE", FilterOperator.Contains, sQuery)
                     ],
                     and: false
                 });
@@ -82,6 +89,11 @@ sap.ui.define([
 
             if (aItems.length === 0) {
                 MessageBox.warning("Sipariş oluşturulacak veri bulunamadı.");
+                return;
+            }
+
+            if (!oOrderModel.getProperty("/canCreateOrder")) {
+                MessageBox.warning("Bu listedeki kayıtlar için sipariş zaten oluşturulmuştur.");
                 return;
             }
 
@@ -238,34 +250,67 @@ sap.ui.define([
                         }
                     };
 
+                    const parseNumericValue = (val) => {
+                        if (val === null || val === undefined || val === "") {
+                            return 0;
+                        }
+                        if (typeof val === "number") {
+                            return isNaN(val) ? 0 : val;
+                        }
+                        let sVal = String(val).trim();
+                        if (!sVal) {
+                            return 0;
+                        }
+
+                        // Binlik ve ondalık ayırıcıları düzelt (Türkçe / Standart formatlar)
+                        if (sVal.indexOf(".") !== -1 && sVal.indexOf(",") !== -1) {
+                            if (sVal.lastIndexOf(".") < sVal.lastIndexOf(",")) {
+                                // "1.234,56" -> binlik nokta, ondalık virgül
+                                sVal = sVal.replace(/\./g, "").replace(",", ".");
+                            } else {
+                                // "1,234.56" -> binlik virgül, ondalık nokta
+                                sVal = sVal.replace(/,/g, "");
+                            }
+                        } else if (sVal.indexOf(",") !== -1) {
+                            // "1234,56" -> ondalık virgül
+                            sVal = sVal.replace(",", ".");
+                        }
+
+                        const num = parseFloat(sVal);
+                        return isNaN(num) ? 0 : num;
+                    };
+
                     aGroupItems.forEach((oItem, iIndex) => {
                         const sItemPos = String((iIndex + 1) * 10); 
+                        const fQty = parseNumericValue(oItem.KWMENG);
+                        const sQty = fQty > 0 ? (Number.isInteger(fQty) ? String(fQty) : fQty.toFixed(2)) : "0";
+
                         const oItemPayload = {
                             SalesOrderItem: sItemPos,
                             Material: sDynamicMalzeme, 
                             SalesOrderItemText: "www.Posta.Com.tr WWW.POSTA.COM.TR", 
                             MaterialByCustomer: oItem.KDMAT, 
                             PurchaseOrderByShipToParty: oItem.IHREZ, 
-                            RequestedQuantity: oItem.KWMENG ? String(parseFloat(oItem.KWMENG)) : "0", 
-                            RequestedQuantityUnit: "PCE", 
+                            RequestedQuantity: sQty, 
+                            RequestedQuantityUnit: "ADT", 
                             ProductionPlant: sPlant,             
                             ProfitCenter: "TEST", 
                             ProductTaxClassification1: "3",
                             to_PricingElement: { results: [] }
                         };
 
-                        
                         const addCond = (sType, sVal) => {
-                            if (sVal && parseFloat(sVal) > 0) {
+                            const fVal = parseNumericValue(sVal);
+                            if (fVal > 0) {
+                                // SAP ConditionRateValue azami 2 ondalık basamak kabul eder
                                 oItemPayload.to_PricingElement.results.push({
                                     SalesOrderItem: sItemPos,
                                     ConditionType: sType,
-                                    ConditionRateValue: String(parseFloat(sVal))
+                                    ConditionRateValue: fVal.toFixed(2)
                                 });
                             }
                         };
 
-                        
                         addCond("ZB00", oItem.ZB00);  // Birim Fiyat
                         addCond("ZBIL", oItem.ZBIL);  // İlan Bedeli
                         addCond("ZBKO", oItem.ZBKO);  // Komisyon Oranı
@@ -306,7 +351,13 @@ sap.ui.define([
                                 // JSON parse edilemezse ham metni kullan
                             }
 
-                            // 2. Hata mesajını backend / Excel tablosuna yazdırıyoruz
+                            // 2. Tablo verilerini hata mesajı ile güncelle
+                            aGroupItems.forEach((oExcelRow) => {
+                                oExcelRow.VBELN = "";
+                                oExcelRow.MESSAGE = sErrorMessage;
+                            });
+
+                            // 3. Hata mesajını backend / Excel tablosuna yazdırıyoruz
                             const oDefaultModel = this.getView().getModel();
                             const sUpdateGroupId = "updateExcelErr_" + Date.now(); 
                             
@@ -326,7 +377,7 @@ sap.ui.define([
                                 return Promise.resolve();
                             });
                             
-                            // 3. Batch isteğini gönder
+                            // 4. Batch isteğini gönder
                             Promise.all(aUpdatePromises).then(() => {
                                 oDefaultModel.submitBatch(sUpdateGroupId).then(() => {
                                     console.log("Excel tablosuna hata yazıldı:", sErrorMessage);
@@ -343,6 +394,12 @@ sap.ui.define([
                         const oResultData = await response.json();
                         const sCreatedSalesOrder = oResultData.d && oResultData.d.SalesOrder ? oResultData.d.SalesOrder : "";
                         
+                        // Tablo verilerini sipariş no ve BAŞARILI durumu ile güncelle
+                        aGroupItems.forEach((oExcelRow) => {
+                            oExcelRow.VBELN = sCreatedSalesOrder;
+                            oExcelRow.MESSAGE = "BAŞARILI";
+                        });
+
                         if (sCreatedSalesOrder) {
                             const oDefaultModel = this.getView().getModel();
                             const sUpdateGroupId = "updateExcel_" + Date.now(); 
@@ -380,18 +437,36 @@ sap.ui.define([
                 const aResults = await Promise.allSettled(aOrderPromises);
                 BusyIndicator.hide();
 
+                // Ekranda Sipariş No ve Durum / Mesaj sütunlarının güncellenmesi için modeli yenile
+                const oOrderModel = this.getView().getModel("orderModel");
+                
                 const iSuccessCount = aResults.filter(r => r.status === "fulfilled").length;
                 const iErrorCount = aResults.filter(r => r.status === "rejected").length;
+
+                // Başarılı sipariş oluştuktan sonra tekrar gönderimi engellemek için butonu pasif yap
+                if (iSuccessCount > 0) {
+                    oOrderModel.setProperty("/canCreateOrder", false);
+                } else {
+                    oOrderModel.setProperty("/canCreateOrder", true);
+                }
+
+                if (oOrderModel) {
+                    oOrderModel.refresh(true);
+                }
 
                 if (iErrorCount === 0) {
                     MessageBox.success(`${iSuccessCount} adet Sipariş başarıyla oluşturuldu.`);
                 } else {
                     aResults.filter(r => r.status === "rejected").forEach(err => console.error(err.reason));
-                    MessageBox.warning(`${iSuccessCount} başarılı, ${iErrorCount} hatalı sipariş. Konsolu kontrol edin.`);
+                    MessageBox.warning(`${iSuccessCount} başarılı, ${iErrorCount} hatalı sipariş. Konsolu ve tabloyu kontrol edin.`);
                 }
 
             } catch (err) {
                 BusyIndicator.hide();
+                const oOrderModel = this.getView().getModel("orderModel");
+                if (oOrderModel) {
+                    oOrderModel.setProperty("/canCreateOrder", true);
+                }
                 MessageBox.error("Hata: " + (err.message || err));
             }
         },

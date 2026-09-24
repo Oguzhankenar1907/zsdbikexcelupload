@@ -67,6 +67,8 @@
                                 <Column width="90px" hAlign="End"><Text text="KDV" /></Column>
                                 <Column width="90px" hAlign="End"><Text text="Tevkifat" /></Column>
                                 <Column width="130px" hAlign="End"><Text text="Satıcı Fatura Tutarı" /></Column>
+                                <Column width="120px"><Text text="Sipariş No" /></Column>
+                                <Column width="200px"><Text text="Durum / Mesaj" /></Column>
                             </columns>
                             
                             <items>
@@ -84,6 +86,11 @@
                                         <Text text="{orderModel>KDV}" />
                                         <Text text="{orderModel>TEVKIFAT}" />
                                         <Text text="{orderModel>SATICIFATURATUTARI}" />
+                                        <ObjectIdentifier title="{orderModel>VBELN}" />
+                                        <ObjectStatus 
+                                            text="{orderModel>MESSAGE}" 
+                                            state="{= ${orderModel>MESSAGE} === 'BAŞARILI' ? 'Success' : (${orderModel>MESSAGE} ? 'Error' : 'None') }" 
+                                            icon="{= ${orderModel>MESSAGE} === 'BAŞARILI' ? 'sap-icon://sys-enter-2' : (${orderModel>MESSAGE} ? 'sap-icon://error' : '') }" />
                                     </cells>
                                 </ColumnListItem>
                             </items>
@@ -107,6 +114,7 @@
                     text="Sipariş Oluştur" 
                     type="Emphasized" 
                     icon="sap-icon://sales-order" 
+                    enabled="{orderModel>/canCreateOrder}"
                     press=".onCreateOrderPress" />
             </OverflowToolbar>
         </footer>

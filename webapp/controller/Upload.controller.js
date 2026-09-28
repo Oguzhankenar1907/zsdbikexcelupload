@@ -168,6 +168,71 @@ sap.ui.define([
                         return;
                     }
 
+                    const isValidNumericValue = (val) => {
+                        if (val === null || val === undefined) return false;
+                        if (typeof val === "number") return !isNaN(val) && isFinite(val);
+                        let sVal = String(val).trim();
+                        if (!sVal) return false;
+
+                        // Pozitif veya negatif işareti ayıkla
+                        if (sVal.startsWith("+") || sVal.startsWith("-")) {
+                            sVal = sVal.substring(1).trim();
+                        }
+                        if (!sVal) return false;
+
+                        // Binlik ve ondalık ayraçlarını standartlaştırma
+                        if (sVal.indexOf(".") !== -1 && sVal.indexOf(",") !== -1) {
+                            if (sVal.lastIndexOf(".") < sVal.lastIndexOf(",")) {
+                                // TR formatı: örn. 123.413,51
+                                sVal = sVal.replace(/\./g, "").replace(",", ".");
+                            } else {
+                                // EN formatı: örn. 123,413.51
+                                sVal = sVal.replace(/,/g, "");
+                            }
+                        } else if (sVal.indexOf(",") !== -1) {
+                            // Sadece virgül var: örn. 68,00
+                            sVal = sVal.replace(",", ".");
+                        }
+
+                        // Geriye sadece rakamlar ve en fazla bir ondalık nokta kalmalıdır
+                        return /^\d+(\.\d+)?$/.test(sVal);
+                    };
+
+                    const isValidMatlupTipi = (sVal) => {
+                        if (!sVal) return false;
+                        const sNormalized = sVal.toString().trim()
+                            .replace(/İ/g, "i")
+                            .replace(/I/g, "ı")
+                            .toLowerCase()
+                            .replace(/ı/g, "i")
+                            .replace(/ç/g, "c")
+                            .replace(/ğ/g, "g")
+                            .replace(/ö/g, "o")
+                            .replace(/ş/g, "s")
+                            .replace(/ü/g, "u");
+
+                        return sNormalized === "ihale" || sNormalized === "resmi" || sNormalized === "aracilik";
+                    };
+
+                    const formatMatlupTipi = (sVal) => {
+                        if (!sVal) return "";
+                        const sNormalized = sVal.toString().trim()
+                            .replace(/İ/g, "i")
+                            .replace(/I/g, "ı")
+                            .toLowerCase()
+                            .replace(/ı/g, "i")
+                            .replace(/ç/g, "c")
+                            .replace(/ğ/g, "g")
+                            .replace(/ö/g, "o")
+                            .replace(/ş/g, "s")
+                            .replace(/ü/g, "u");
+
+                        if (sNormalized === "ihale") return "İhale";
+                        if (sNormalized === "resmi") return "Resmi";
+                        if (sNormalized === "aracilik") return "Aracılık";
+                        return sVal.trim();
+                    };
+
                     const parseNumericValue = (val) => {
                         if (val === null || val === undefined || val === "") return 0;
                         if (typeof val === "number") return isNaN(val) ? 0 : val;
@@ -200,18 +265,20 @@ sap.ui.define([
                         fTotalMatrah += fMatrah;
                         fTotalTutar += fTutar;
 
+                        const sRawMatlupTipi = String(row["Matlup Tipi"] || row.MatlupTipi || row.MATLUP_TIPI || row["MATLUP TIPI"] || row["MATLUP TİPİ"] || "").trim();
+
                         return {
                             Index: index + 1,
-                            MATLUP_TIPI: String(row["Matlup Tipi"] || row.MatlupTipi || row.MATLUP_TIPI || "").trim(),
-                            MATLUP_NO: String(row["Matlup No"] || row.MatlupNo || row.MATLUP_NO || "").trim(),
-                            MATLUP_TARIHI: String(row["Matlup Tarihi"] || row.MatlupTarihi || row.MATLUP_TARIHI || "").trim(),
-                            IHREZ: String(row["İlan No"] || row["Ilan No"] || row.IlanNo || row.ILAN_NO || row.IHREZ || "").trim(),
-                            KDMAT: String(row["İlan Veren Müşteri"] || row["Ilan Veren Musteri"] || row.IlanVerenMusteri || row.MUSTERI_NO || row.KDMAT || "").trim(),
-                            IPTAL: String(row["İptal?"] || row["Iptal?"] || row["İptal"] || row.Iptal || row.IPTAL || "").trim(),
-                            KWMENG: String(row.Ebat || row.EBAT || row.KWMENG || "").trim(),
-                            ZB00: String(row["Birim Fiyat"] || row.BirimFiyat || row.BIRIM_FIYAT || row.ZB00 || "").trim(),
-                            WAERK: String(row["Pb."] || row.Pb || row["Para Birimi"] || row.PARA_BIRIMI || row.WAERK || "TRY").trim(),
-                            YAYINTARIHI: String(row["Yayın Tarihi"] || row["Yayin Tarihi"] || row.YayinTarihi || row.YAYINTARIHI || "").trim(),
+                            MATLUP_TIPI: formatMatlupTipi(sRawMatlupTipi) || sRawMatlupTipi,
+                            MATLUP_NO: String(row["Matlup No"] || row.MatlupNo || row.MATLUP_NO || row["MATLUP NO"] || "").trim(),
+                            MATLUP_TARIHI: String(row["Matlup Tarihi"] || row.MatlupTarihi || row.MATLUP_TARIHI || row["MATLUP TARIHI"] || row["MATLUP TARİHİ"] || "").trim(),
+                            IHREZ: String(row["İlan No"] || row["Ilan No"] || row.IlanNo || row.ILAN_NO || row.IHREZ || row["ILAN NO"] || row["İLAN NO"] || "").trim(),
+                            KDMAT: String(row["İlan Veren Müşteri"] || row["Ilan Veren Musteri"] || row.IlanVerenMusteri || row.MUSTERI_NO || row.KDMAT || row["İLAN VEREN MÜŞTERİ"] || row["ILAN VEREN MUSTERI"] || "").trim(),
+                            IPTAL: String(row["İptal?"] || row["Iptal?"] || row["İptal"] || row.Iptal || row.IPTAL || row["İPTAL?"] || row["IPTAL?"] || row["İPTAL"] || "").trim(),
+                            KWMENG: String(row.Ebat || row.EBAT || row.KWMENG || row["EBAT"] || "").trim(),
+                            ZB00: String(row["Birim Fiyat"] || row.BirimFiyat || row.BIRIM_FIYAT || row.ZB00 || row["BIRIM FIYAT"] || row["BİRİM FİYAT"] || "").trim(),
+                            WAERK: String(row["Pb."] || row.Pb || row["Para Birimi"] || row.PARA_BIRIMI || row.WAERK || row["PB."] || row["PB"] || "").trim(),
+                            YAYINTARIHI: String(row["Yayın Tarihi"] || row["Yayin Tarihi"] || row.YayinTarihi || row.YAYINTARIHI || row["YAYIN TARIHI"] || row["YAYIN TARİHİ"] || "").trim(),
                             ZBIL: String(row["İlan Bedeli"] || row["Ilan Bedeli"] || row.IlanBedeli || row.ILAN_BEDELI || row.ZBIL || "").trim(),
                             ZBKO: String(row["Komisyon Oranı"] || row["Komisyon Orani"] || row.KomisyonOrani || row.KOMISYON_ORANI || row.ZBKO || "").trim(),
                             ZBKT: String(row["Komisyon Bedeli"] || row.KomisyonBedeli || row.KOMISYON_BEDELI || row.ZBKT || "").trim(),
@@ -222,12 +289,76 @@ sap.ui.define([
                             SATICIFATURATUTARI: String(row["Satıcı Fatura Tutarı"] || row["Satici Fatura Tutari"] || row.SaticiFaturaTutari || row.SATICIFATURATUTARI || "").trim()
                         };
                     }).filter((item) => {
-                        return Object.entries(item).some(([k, v]) => k !== "Index" && v !== "" && v !== "TRY");
+                        return Object.entries(item).some(([k, v]) => k !== "Index" && v !== "");
                     });
 
                     if (aPayload.length === 0) {
                         BusyIndicator.hide();
                         MessageBox.warning("Excel dosyasında geçerli veri satırı bulunamadı.");
+                        return;
+                    }
+
+                    // Zorunlu alanların kontrolü
+                    const aRequiredFields = [
+                        { key: "MATLUP_TIPI", label: "Matlup Tipi" },
+                        { key: "MATLUP_NO", label: "Matlup No" },
+                        { key: "MATLUP_TARIHI", label: "Matlup Tarihi" },
+                        { key: "IHREZ", label: "İlan No" },
+                        { key: "KDMAT", label: "İlan Veren Müşteri" },
+                        { key: "IPTAL", label: "İptal?" },
+                        { key: "KWMENG", label: "Ebat" },
+                        { key: "ZB00", label: "Birim Fiyat" },
+                        { key: "WAERK", label: "Pb." },
+                        { key: "YAYINTARIHI", label: "Yayın Tarihi" }
+                    ];
+
+                    const aValidationErrors = [];
+                    aPayload.forEach((item) => {
+                        const aMissingFields = [];
+                        aRequiredFields.forEach((field) => {
+                            const val = item[field.key];
+                            if (val === undefined || val === null || String(val).trim() === "") {
+                                aMissingFields.push(field.label);
+                            }
+                        });
+
+                        const aRowErrors = [];
+                        if (aMissingFields.length > 0) {
+                            aRowErrors.push("Boş alan(lar): [" + aMissingFields.join(", ") + "]");
+                        }
+
+                        // Matlup Tipi geçerlilik kontrolü (Sadece 'İhale', 'Resmi', 'Aracılık' olabilir)
+                        if (item.MATLUP_TIPI && !isValidMatlupTipi(item.MATLUP_TIPI)) {
+                            aRowErrors.push("Matlup Tipi sadece 'İhale', 'Resmi' veya 'Aracılık' olabilir (Girilen değer: '" + item.MATLUP_TIPI + "')");
+                        }
+
+                        // Ebat alanının sayısal (nümerik) kontrolü
+                        if (item.KWMENG && !isValidNumericValue(item.KWMENG)) {
+                            aRowErrors.push("Ebat alanı sadece sayı (nümerik) olabilir (Girilen değer: '" + item.KWMENG + "')");
+                        }
+
+                        if (aRowErrors.length > 0) {
+                            // Başlık satırı 1. satır olduğu için Excel satır numarası Index + 1'dir
+                            const iExcelRow = item.Index + 1;
+                            aValidationErrors.push("• Satır " + iExcelRow + ": " + aRowErrors.join(" | "));
+                        }
+                    });
+
+                    if (aValidationErrors.length > 0) {
+                        BusyIndicator.hide();
+                        this.onClearPreview();
+
+                        let sErrorMsg = "Excel dosyasında aşağıdaki hatalar tespit edildi:\n\n";
+                        if (aValidationErrors.length <= 10) {
+                            sErrorMsg += aValidationErrors.join("\n");
+                        } else {
+                            sErrorMsg += aValidationErrors.slice(0, 10).join("\n") + "\n\n... ve " + (aValidationErrors.length - 10) + " satırda daha hata bulunmaktadır.";
+                        }
+                        sErrorMsg += "\n\nLütfen Excel dosyasındaki hataları düzeltip tekrar deneyiniz.";
+
+                        MessageBox.error(sErrorMsg, {
+                            title: "Excel Doğrulama Hatası"
+                        });
                         return;
                     }
 

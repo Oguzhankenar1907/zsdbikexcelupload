@@ -169,10 +169,23 @@ sap.ui.define([
 
                 // 1. ADIM: Verileri Gruplama
                 const mOrders = {};
-                aItems.forEach((item) => {
-                    // Gruplama için müşteri numarasını dinamik değerden alıyoruz
-                    const sKey = `${item.MATLUP_TIPI}_${item.MATLUP_NO}_${item.MATLUP_TARIHI}_${sDynamicMusteriNo}`;
-                    if (!mOrders[sKey]) { mOrders[sKey] = []; }
+                aItems.forEach((item, index) => {
+                    const sTipi = (item.MATLUP_TIPI || "").trim();
+                    const sNo = (item.MATLUP_NO || "").trim();
+                    const sTarih = (item.MATLUP_TARIHI || "").trim();
+
+                    let sKey;
+                    // Eğer birleştirme kriterlerinden biri boşsa diğer satırlarla birleşmesin (her biri ayrı tekil grup olsun)
+                    if (!sTipi || !sNo || !sTarih) {
+                        sKey = "UNQ_ORDER_" + (item.UNIQUE_ID || item.Index || (index + 1));
+                    } else {
+                        // Kriterler eksiksiz doluysa aynı olanları aynı siparişte birleştir
+                        sKey = `${sTipi}_${sNo}_${sTarih}_${sDynamicMusteriNo}`;
+                    }
+
+                    if (!mOrders[sKey]) { 
+                        mOrders[sKey] = []; 
+                    }
                     mOrders[sKey].push(item);
                 });
 

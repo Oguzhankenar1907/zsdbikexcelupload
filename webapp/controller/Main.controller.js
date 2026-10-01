@@ -19,16 +19,19 @@ sap.ui.define([
                     { ID: "2000", Name: "HÜRRİYET GAZETECİLİK VE MATBAACILIK" },
                     { ID: "1800", Name: "DEMİRÖREN YAYINCILIK VE GAZETECİLİK ANONİM ŞİRKETİ" },
                     { ID: "2300", Name: "MİLLİYET GAZETECİLİK VE YAYINCILIK ANONİM ŞİRKETİ" },
-                    { ID: "2600", Name: "VATAN GAZETECİLİK ANONİM ŞİRKETİ" }
+                    { ID: "2600", Name: "VATAN GAZETECİLİK ANONİM ŞİRKETİ" },
+                    { ID: "2200", Name: "MES TELEVİZYON VE RADYO YAYINCILIK ANONİM ŞİRKETİ" }
                 ],
                 Vkorg: [
                     { ID: "2000", Name: "HÜRRİYET GAZETECİLİK VE MATBAACILIK" },
                     { ID: "1800", Name: "DEMİRÖREN YAYINCILIK VE GAZETECİLİK ANONİM ŞİRKETİ" },
                     { ID: "2300", Name: "MİLLİYET GAZETECİLİK VE YAYINCILIK ANONİM ŞİRKETİ" },
-                    { ID: "2600", Name: "VATAN GAZETECİLİK ANONİM ŞİRKETİ" }
+                    { ID: "2600", Name: "VATAN GAZETECİLİK ANONİM ŞİRKETİ" },
+                    { ID: "2200", Name: "Mes TV-CNN Yurtiçi" }
                 ],
                 Vtweg: [
-                    { ID: "11", Name: "İNTERNET" }
+                    { ID: "11", Name: "İNTERNET" },
+                    { ID: "32", Name: "DİJİTAL" }
                 ],
                 Spart: [
                     { ID: "10", Name: "GENEL" }
@@ -39,10 +42,40 @@ sap.ui.define([
             this.getView().setModel(oModel, "vhModel");
         },
 
+        // Bukrs -> Vkorg, Vtweg, Spart Otomatik Eşleşme Verileri
+        _mOrgMapping: {
+            "1800": {
+                vkorg: "1800 - DEMİRÖREN YAYINCILIK VE GAZETECİLİK ANONİM ŞİRKETİ",
+                vtweg: "11 - İNTERNET",
+                spart: "10 - GENEL"
+            },
+            "2000": {
+                vkorg: "2000 - HÜRRİYET GAZETECİLİK VE MATBAACILIK",
+                vtweg: "11 - İNTERNET",
+                spart: "10 - GENEL"
+            },
+            "2200": {
+                vkorg: "2200 - Mes TV-CNN Yurtiçi",
+                vtweg: "32 - DİJİTAL",
+                spart: "10 - GENEL"
+            },
+            "2300": {
+                vkorg: "2300 - MİLLİYET GAZETECİLİK VE YAYINCILIK ANONİM ŞİRKETİ",
+                vtweg: "11 - İNTERNET",
+                spart: "10 - GENEL"
+            },
+            "2600": {
+                vkorg: "2600 - VATAN GAZETECİLİK ANONİM ŞİRKETİ",
+                vtweg: "11 - İNTERNET",
+                spart: "10 - GENEL"
+            }
+        },
+
         // Ortak Value Help (Arama Ekranı) Açma Fonksiyonu
         onValueHelpRequest: function (oEvent, sFieldType) {
             const oInput = oEvent.getSource();
             this._oCurrentInput = oInput;
+            this._sCurrentFieldType = sFieldType;
 
             let sTitle = "Bölüm Seçimi";
             if (sFieldType === "Bukrs") {
@@ -59,6 +92,7 @@ sap.ui.define([
                 confirm: this.onValueHelpConfirm.bind(this),
                 cancel: function () {
                     this._oCurrentInput = null;
+                    this._sCurrentFieldType = null;
                 }.bind(this)
             });
 
@@ -91,6 +125,33 @@ sap.ui.define([
             oEvent.getSource().getBinding("items").filter([oFilter]);
         },
 
+        // Şirket Kodu seçildiğinde bağlı organizasyon alanlarını doldur
+        _autoFillOrgFields: function (sBukrsId) {
+            const oView = this.getView();
+            const oVkorgInput = oView.byId("inpVkorg");
+            const oVtwegInput = oView.byId("inpVtweg");
+            const oSpartInput = oView.byId("inpSpart");
+
+            const oOrgData = this._mOrgMapping[sBukrsId];
+            if (oOrgData) {
+                if (oVkorgInput) {
+                    oVkorgInput.setValue(oOrgData.vkorg);
+                    oVkorgInput.setValueState("None");
+                    oVkorgInput.setValueStateText("");
+                }
+                if (oVtwegInput) {
+                    oVtwegInput.setValue(oOrgData.vtweg);
+                    oVtwegInput.setValueState("None");
+                    oVtwegInput.setValueStateText("");
+                }
+                if (oSpartInput) {
+                    oSpartInput.setValue(oOrgData.spart);
+                    oSpartInput.setValueState("None");
+                    oSpartInput.setValueStateText("");
+                }
+            }
+        },
+
         // Değer seçildiğinde
         onValueHelpConfirm: function (oEvent) {
             const oSelectedItem = oEvent.getParameter("selectedItem");
@@ -102,17 +163,42 @@ sap.ui.define([
                 this._oCurrentInput.setValue(`${sId} - ${sName}`);
                 this._oCurrentInput.setValueState("None");
                 this._oCurrentInput.setValueStateText("");
+
+                // Şirket Kodu seçildiyse ilgili alanları otomatik doldur
+                if (this._sCurrentFieldType === "Bukrs" || this._oCurrentInput.getId().endsWith("inpBukrs")) {
+                    this._autoFillOrgFields(sId);
+                }
             }
             
             this._oCurrentInput = null;
+            this._sCurrentFieldType = null;
         },
 
-        // Input değeri değiştikçe hata durumunu temizleme
+        // Input değeri değiştikçe hata durumunu temizleme ve otomatik doldurma
         onInputChange: function (oEvent) {
             const oInput = oEvent.getSource();
-            if (oInput.getValue()) {
+            const sValue = (oInput.getValue() || "").trim();
+            const oView = this.getView();
+
+            if (sValue) {
                 oInput.setValueState("None");
                 oInput.setValueStateText("");
+
+                if (oInput.getId().endsWith("inpBukrs")) {
+                    const sBukrsId = sValue.split(" - ")[0].trim();
+                    if (this._mOrgMapping[sBukrsId]) {
+                        this._autoFillOrgFields(sBukrsId);
+                    }
+                }
+            } else {
+                if (oInput.getId().endsWith("inpBukrs")) {
+                    const oVkorgInput = oView.byId("inpVkorg");
+                    const oVtwegInput = oView.byId("inpVtweg");
+                    const oSpartInput = oView.byId("inpSpart");
+                    if (oVkorgInput) oVkorgInput.setValue("");
+                    if (oVtwegInput) oVtwegInput.setValue("");
+                    if (oSpartInput) oSpartInput.setValue("");
+                }
             }
         },
 

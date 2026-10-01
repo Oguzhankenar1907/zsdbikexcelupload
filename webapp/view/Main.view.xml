@@ -85,24 +85,20 @@
                                 <Label text="Satış Organizasyonu" required="true" />
                                 <Input 
                                     id="inpVkorg" 
-                                    showValueHelp="true" 
-                                    valueHelpRequest=".onValueHelpRequest($event, 'Vkorg')" 
-                                    liveChange=".onInputChange"
-                                    showClearIcon="true" />
+                                    editable="false" 
+                                    placeholder="Şirket seçildiğinde otomatik gelir" />
 
                                 <Label text="Dağıtım Kanalı" />
                                 <Input 
                                     id="inpVtweg" 
-                                    showValueHelp="true" 
-                                    valueHelpRequest=".onValueHelpRequest($event, 'Vtweg')" 
-                                    showClearIcon="true" />
+                                    editable="false" 
+                                    placeholder="Şirket seçildiğinde otomatik gelir" />
 
                                 <Label text="Bölüm" />
                                 <Input 
                                     id="inpSpart" 
-                                    showValueHelp="true" 
-                                    valueHelpRequest=".onValueHelpRequest($event, 'Spart')" 
-                                    showClearIcon="true" />
+                                    editable="false" 
+                                    placeholder="Şirket seçildiğinde otomatik gelir" />
                             </f:content>
                         </f:SimpleForm>
                     </Panel>

@@ -174,13 +174,19 @@ sap.ui.define([
                     const sNo = (item.MATLUP_NO || "").trim();
                     const sTarih = (item.MATLUP_TARIHI || "").trim();
 
+                    // Kural: "Resmi" ve "İhale" aynı siparişte birleştirilir, "Aracılık" ayrı tutulur.
+                    let sGroupType = sTipi;
+                    if (sTipi === "İhale" || sTipi === "Resmi") {
+                        sGroupType = "RESMI_IHALE";
+                    }
+
                     let sKey;
                     // Eğer birleştirme kriterlerinden biri boşsa diğer satırlarla birleşmesin (her biri ayrı tekil grup olsun)
                     if (!sTipi || !sNo || !sTarih) {
                         sKey = "UNQ_ORDER_" + (item.UNIQUE_ID || item.Index || (index + 1));
                     } else {
                         // Kriterler eksiksiz doluysa aynı olanları aynı siparişte birleştir
-                        sKey = `${sTipi}_${sNo}_${sTarih}_${sDynamicMusteriNo}`;
+                        sKey = `${sGroupType}_${sNo}_${sTarih}_${sDynamicMusteriNo}`;
                     }
 
                     if (!mOrders[sKey]) { 
@@ -219,15 +225,15 @@ sap.ui.define([
                     let sSalesOrderType = "";
                     let sAddCustomerGroup3 = "";
 
-                    switch (oHeaderItem.MATLUP_TIPI) {
-                        case "İhale":
-                        case "Resmi":
-                            sSalesOrderType = "ZG09";
-                            sAddCustomerGroup3 = oHeaderItem.MATLUP_TIPI === "İhale" ? "Z02" : "Z01";
-                            break;
-                        default:
-                            sSalesOrderType = "ZG08";
-                            sAddCustomerGroup3 = "Z00";
+                    // Resmi veya İhale ise ZG09
+                    const bIsResmiVeyaIhale = aGroupItems.some(it => it.MATLUP_TIPI === "İhale" || it.MATLUP_TIPI === "Resmi");
+
+                    if (bIsResmiVeyaIhale) {
+                        sSalesOrderType = "ZG09";
+                        sAddCustomerGroup3 = "Z01";
+                    } else {
+                        sSalesOrderType = "ZG08";
+                        sAddCustomerGroup3 = "Z00";
                     }
 
                     const formatToISO = (sDate) => {

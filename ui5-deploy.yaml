@@ -19,6 +19,6 @@ builder:
         app:
           name: ZSD_BIK_EXCEL
           package: ZSD_BIK
-          transport: HMXK900206
+          transport: HMXK900274
         exclude:
           - /test/

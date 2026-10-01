@@ -120,7 +120,8 @@ sap.ui.define([
                 "2000": ["hurriyet"],
                 "1800": ["demiroren"],
                 "2300": ["milliyet"],
-                "2600": ["vatan"]
+                "2600": ["vatan"],
+                "2200": ["mes", "cnn"]
             };
 
             const aExpectedKeywords = mCompanyKeywords[sBukrs];

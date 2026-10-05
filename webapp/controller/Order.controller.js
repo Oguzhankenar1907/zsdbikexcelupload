@@ -225,16 +225,22 @@ sap.ui.define([
                     let sSalesOrderType = "";
                     let sAddCustomerGroup3 = "";
 
-                    // Resmi veya İhale ise ZG09
-                    const bIsResmiVeyaIhale = aGroupItems.some(it => it.MATLUP_TIPI === "İhale" || it.MATLUP_TIPI === "Resmi");
+                    // Resmi veya İhale kontrolü
+                    const bIsResmiVeyaIhale = aGroupItems.some(it => {
+                        const sT = (it.MATLUP_TIPI || "").trim().toLowerCase();
+                        return sT === "ihale" || sT === "i̇hale" || sT === "resmi";
+                    });
 
-                    if (bIsResmiVeyaIhale) {
-                        sSalesOrderType = "ZG09";
-                        sAddCustomerGroup3 = "Z01";
+                    // Satış organizasyonuna göre Belge Türü belirleme:
+                    // 2200 için: Resmi / İhale -> ZT06, Aracılık -> ZT07
+                    // Diğerleri için: Resmi / İhale -> ZG09, Aracılık -> ZG08
+                    if (sSalesOrg === "2200") {
+                        sSalesOrderType = bIsResmiVeyaIhale ? "ZT06" : "ZT07";
                     } else {
-                        sSalesOrderType = "ZG08";
-                        sAddCustomerGroup3 = "Z00";
+                        sSalesOrderType = bIsResmiVeyaIhale ? "ZG09" : "ZG08";
                     }
+
+                    sAddCustomerGroup3 = bIsResmiVeyaIhale ? "Z01" : "Z00";
 
                     const formatToISO = (sDate) => {
                         if (!sDate) return null;

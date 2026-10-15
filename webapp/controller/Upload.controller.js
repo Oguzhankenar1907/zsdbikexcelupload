@@ -274,7 +274,7 @@ sap.ui.define([
                             MATLUP_NO: String(row["Matlup No"] || row.MatlupNo || row.MATLUP_NO || row["MATLUP NO"] || "").trim(),
                             MATLUP_TARIHI: String(row["Matlup Tarihi"] || row.MatlupTarihi || row.MATLUP_TARIHI || row["MATLUP TARIHI"] || row["MATLUP TARİHİ"] || "").trim(),
                             IHREZ: String(row["İlan No"] || row["Ilan No"] || row.IlanNo || row.ILAN_NO || row.IHREZ || row["ILAN NO"] || row["İLAN NO"] || "").trim(),
-                            KDMAT: String(row["İlan Veren Müşteri"] || row["Ilan Veren Musteri"] || row.IlanVerenMusteri || row.MUSTERI_NO || row.KDMAT || row["İLAN VEREN MÜŞTERİ"] || row["ILAN VEREN MUSTERI"] || "").trim(),
+                            KDMAT: String(row["İlan Veren Müşteri"] || row["Ilan Veren Musteri"] || row.IlanVerenMusteri || row.MUSTERI_NO || row.KDMAT || row["İLAN VEREN MÜŞTERİ"] || row["ILAN VEREN MUSTERI"] || "").trim().substring(0, 35),
                             IPTAL: String(row["İptal?"] || row["Iptal?"] || row["İptal"] || row.Iptal || row.IPTAL || row["İPTAL?"] || row["IPTAL?"] || row["İPTAL"] || "").trim(),
                             KWMENG: String(row.Ebat || row.EBAT || row.KWMENG || row["EBAT"] || "").trim(),
                             ZB00: String(row["Birim Fiyat"] || row.BirimFiyat || row.BIRIM_FIYAT || row.ZB00 || row["BIRIM FIYAT"] || row["BİRİM FİYAT"] || "").trim(),

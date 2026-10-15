@@ -314,7 +314,7 @@ sap.ui.define([
                             SalesOrderItem: sItemPos,
                             Material: sDynamicMalzeme, 
                             SalesOrderItemText: "www.Posta.Com.tr WWW.POSTA.COM.TR", 
-                            MaterialByCustomer: oItem.KDMAT, 
+                            MaterialByCustomer: String(oItem.KDMAT || "").trim().substring(0, 35), 
                             PurchaseOrderByShipToParty: oItem.IHREZ, 
                             RequestedQuantity: sQty, 
                             RequestedQuantityUnit: "ADT", 
